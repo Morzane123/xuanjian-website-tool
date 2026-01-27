@@ -15,6 +15,7 @@ import tempfile
 import shutil
 import base64
 import mimetypes
+from pathlib import Path, PurePosixPath
 
 # 设置主题和外观
 ctk.set_appearance_mode("System")
@@ -23,6 +24,9 @@ ctk.set_default_color_theme("blue")
 class CompleteWebsiteManager(ctk.CTk):
     def __init__(self):
         super().__init__()
+        
+        # 设置窗口图标
+        self.set_window_icon()
         
         # 窗口设置
         self.title("玄剑公会 - 网站维护工具 v4.0")
@@ -46,6 +50,10 @@ class CompleteWebsiteManager(ctk.CTk):
         self.article_cache = {}
         self.last_sync_time = None
         
+        # 文件管理相关
+        self.current_remote_path = "/"
+        self.file_tree_items = {}
+        
         # 主题设置
         self.theme_var = ctk.StringVar(value="System")
         self.language_var = ctk.StringVar(value="zh")
@@ -55,6 +63,18 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 绑定关闭事件
         self.protocol("WM_DELETE_WINDOW", self.on_closing)
+    
+    def set_window_icon(self):
+        """设置窗口图标"""
+        try:
+            icon_path = "1.ico"
+            if os.path.exists(icon_path):
+                self.iconbitmap(icon_path)
+            else:
+                # 创建默认图标
+                self.iconbitmap(default=None)
+        except:
+            pass
     
     def setup_ui(self):
         """创建用户界面"""
@@ -79,7 +99,7 @@ class CompleteWebsiteManager(ctk.CTk):
         """创建侧边栏"""
         sidebar = ctk.CTkFrame(self, width=260, corner_radius=0)
         sidebar.grid(row=0, column=0, sticky="nsew", padx=0, pady=0)
-        sidebar.grid_rowconfigure(8, weight=1)
+        sidebar.grid_rowconfigure(9, weight=1)
         
         # Logo区域
         logo_frame = ctk.CTkFrame(sidebar, fg_color="transparent")
@@ -118,11 +138,12 @@ class CompleteWebsiteManager(ctk.CTk):
         )
         self.server_info_label.pack(padx=10, pady=(0, 10))
         
-        # 导航按钮
+        # 导航按钮 - 新增文件管理按钮
         nav_buttons = [
             ("🏠 欢迎", self.show_welcome),
             ("🔌 服务器连接", self.show_connection),
             ("📝 文章编辑", self.show_editor),
+            ("📁 文件管理", self.show_file_manager),
             ("📊 网站分析", self.show_analytics),
             ("🔧 系统设置", self.show_settings)
         ]
@@ -149,7 +170,7 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 快速操作
         quick_frame = ctk.CTkFrame(sidebar, fg_color="transparent")
-        quick_frame.grid(row=9, column=0, padx=20, pady=10, sticky="s")
+        quick_frame.grid(row=10, column=0, padx=20, pady=10, sticky="s")
         
         ctk.CTkLabel(
             quick_frame,
@@ -188,7 +209,7 @@ class CompleteWebsiteManager(ctk.CTk):
             font=ctk.CTkFont(size=10),
             text_color="gray"
         )
-        self.sidebar_status.grid(row=10, column=0, padx=20, pady=20, sticky="s")
+        self.sidebar_status.grid(row=11, column=0, padx=20, pady=20, sticky="s")
     
     def clear_main_container(self):
         """清除主容器内容"""
@@ -226,6 +247,8 @@ class CompleteWebsiteManager(ctk.CTk):
         features = [
             "✅ 稳定的SSH/SFTP连接",
             "✅ 文章编辑和内容管理",
+            "✅ 文件管理和同步",
+            "✅ 网站结构检测",
             "✅ 实时同步和上传",
             "✅ 网站分析和统计",
             "✅ 一键备份和恢复",
@@ -280,7 +303,7 @@ class CompleteWebsiteManager(ctk.CTk):
         ).pack()
     
     def show_connection(self):
-        """显示服务器连接界面"""
+        """显示服务器连接界面 - 已修复GUI问题"""
         self.clear_main_container()
         
         # 使用可滚动框架
@@ -308,67 +331,77 @@ class CompleteWebsiteManager(ctk.CTk):
         # 连接配置卡片
         config_card = ctk.CTkFrame(scroll_frame, corner_radius=15)
         config_card.grid(row=1, column=0, sticky="ew", padx=40, pady=(0, 20))
-        config_card.grid_columnconfigure(1, weight=1)
         
+        # 配置卡片标题
         ctk.CTkLabel(
             config_card,
             text="连接配置",
             font=ctk.CTkFont(size=22, weight="bold")
-        ).grid(row=0, column=0, columnspan=3, padx=30, pady=(30, 20), sticky="w")
+        ).pack(padx=30, pady=(30, 20), anchor="w")
+        
+        # 配置字段框架
+        fields_frame = ctk.CTkFrame(config_card, fg_color="transparent")
+        fields_frame.pack(padx=20, pady=(0, 10), fill="x")
         
         # 配置字段
         fields = [
-            ("🌐 主机地址", "host", "localhost"),
-            ("🔢 端口", "port", "22"),
-            ("👤 用户名", "username", "root"),
+            ("🌐 主机地址", "host", "localhost", False),
+            ("🔢 端口", "port", "22", False),
+            ("👤 用户名", "username", "root", False),
             ("🔑 密码", "password", "", True),
-            ("📁 网站路径", "path", "/var/www/mywebsite")
+            ("📁 网站路径", "path", "/var/www/html", False)
         ]
         
         self.conn_entries = {}
-        for i, (label, key, default, *options) in enumerate(fields, 1):
-            ctk.CTkLabel(
-                config_card,
-                text=label,
-                font=ctk.CTkFont(size=14)
-            ).grid(row=i, column=0, padx=30, pady=15, sticky="w")
+        for label, key, default, is_password in fields:
+            field_frame = ctk.CTkFrame(fields_frame, fg_color="transparent", height=60)
+            field_frame.pack(fill="x", pady=5)
             
-            if options and options[0]:  # 密码字段
+            ctk.CTkLabel(
+                field_frame,
+                text=label,
+                font=ctk.CTkFont(size=14),
+                width=120
+            ).pack(side="left", padx=(10, 10))
+            
+            if is_password:
                 entry = ctk.CTkEntry(
-                    config_card,
+                    field_frame,
                     placeholder_text=f"请输入{label}",
                     show="•",
                     height=40
                 )
             else:
                 entry = ctk.CTkEntry(
-                    config_card,
+                    field_frame,
                     placeholder_text=f"请输入{label}",
                     height=40
                 )
                 if default:
                     entry.insert(0, default)
             
-            entry.grid(row=i, column=1, padx=(0, 30), pady=15, sticky="ew")
+            entry.pack(side="left", fill="x", expand=True, padx=(0, 10))
             self.conn_entries[key] = entry
         
-        # 连接按钮
+        # 连接按钮框架
         button_frame = ctk.CTkFrame(config_card, fg_color="transparent")
-        button_frame.grid(row=len(fields)+1, column=0, columnspan=2, padx=30, pady=30, sticky="ew")
+        button_frame.pack(padx=30, pady=30)
         
         self.connect_btn = ctk.CTkButton(
             button_frame,
             text="🚀 连接服务器",
-            height=45,
+            height=50,
             font=ctk.CTkFont(size=16),
-            command=self.connect_server
+            command=self.connect_server,
+            width=200
         )
         self.connect_btn.pack(side="left", padx=(0, 10))
         
         ctk.CTkButton(
             button_frame,
             text="🔄 测试连接",
-            height=45,
+            height=50,
+            width=150,
             fg_color="#6c757d",
             command=self.test_connection
         ).pack(side="left")
@@ -536,8 +569,8 @@ class CompleteWebsiteManager(ctk.CTk):
         )
         self.sidebar_status.configure(text="已连接到服务器")
         
-        # 显示编辑器
-        self.show_editor()
+        # 显示文件管理器
+        self.show_file_manager()
         
         # 自动同步
         self.sync_data()
@@ -735,6 +768,733 @@ class CompleteWebsiteManager(ctk.CTk):
             
             self.load_history_list()
     
+    def show_file_manager(self):
+        """显示文件管理器"""
+        if not self.is_connected:
+            messagebox.showwarning("未连接", "请先连接到服务器")
+            self.show_connection()
+            return
+        
+        self.clear_main_container()
+        
+        # 文件管理器容器
+        file_manager_container = ctk.CTkFrame(self.main_container, corner_radius=0)
+        file_manager_container.grid(row=0, column=0, sticky="nsew", padx=0, pady=0)
+        file_manager_container.grid_columnconfigure(0, weight=1)
+        file_manager_container.grid_rowconfigure(1, weight=1)
+        
+        # 顶部工具栏
+        toolbar = ctk.CTkFrame(file_manager_container, height=60)
+        toolbar.grid(row=0, column=0, sticky="ew", padx=20, pady=10)
+        toolbar.grid_columnconfigure(1, weight=1)
+        
+        # 当前路径显示
+        ctk.CTkLabel(toolbar, text="当前路径:").grid(row=0, column=0, padx=(0, 10), pady=10, sticky="w")
+        
+        self.current_path_label = ctk.CTkLabel(
+            toolbar,
+            text=self.remote_root_path,
+            font=ctk.CTkFont(size=12),
+            text_color="gray"
+        )
+        self.current_path_label.grid(row=0, column=1, padx=(0, 10), pady=10, sticky="w")
+        
+        # 操作按钮
+        op_frame = ctk.CTkFrame(toolbar, fg_color="transparent")
+        op_frame.grid(row=0, column=2, padx=10, pady=10)
+        
+        ctk.CTkButton(
+            op_frame,
+            text="🔄 刷新",
+            width=80,
+            height=30,
+            command=self.refresh_file_list
+        ).pack(side="left", padx=2)
+        
+        ctk.CTkButton(
+            op_frame,
+            text="📁 新建文件夹",
+            width=100,
+            height=30,
+            command=self.create_directory
+        ).pack(side="left", padx=2)
+        
+        ctk.CTkButton(
+            op_frame,
+            text="📤 上传文件",
+            width=100,
+            height=30,
+            command=self.upload_file
+        ).pack(side="left", padx=2)
+        
+        ctk.CTkButton(
+            op_frame,
+            text="🔍 检测结构",
+            width=100,
+            height=30,
+            command=self.check_structure
+        ).pack(side="left", padx=2)
+        
+        # 主内容区域
+        main_content = ctk.CTkFrame(file_manager_container)
+        main_content.grid(row=1, column=0, sticky="nsew", padx=20, pady=(0, 20))
+        main_content.grid_columnconfigure(0, weight=3)
+        main_content.grid_columnconfigure(1, weight=2)
+        main_content.grid_rowconfigure(0, weight=1)
+        
+        # 左侧文件列表
+        left_frame = ctk.CTkFrame(main_content)
+        left_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
+        left_frame.grid_columnconfigure(0, weight=1)
+        left_frame.grid_rowconfigure(0, weight=1)
+        
+        ctk.CTkLabel(
+            left_frame,
+            text="文件列表",
+            font=ctk.CTkFont(size=16, weight="bold")
+        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
+        
+        # 创建Treeview
+        tree_frame = ctk.CTkFrame(left_frame)
+        tree_frame.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="nsew")
+        tree_frame.grid_columnconfigure(0, weight=1)
+        tree_frame.grid_rowconfigure(0, weight=1)
+        
+        # Treeview
+        self.file_tree = ttk.Treeview(
+            tree_frame,
+            columns=("size", "type", "modified"),
+            selectmode="extended",
+            height=20
+        )
+        
+        # 设置列
+        self.file_tree.column("#0", width=300, minwidth=200)
+        self.file_tree.column("size", width=80, minwidth=60)
+        self.file_tree.column("type", width=80, minwidth=60)
+        self.file_tree.column("modified", width=120, minwidth=100)
+        
+        # 设置列标题
+        self.file_tree.heading("#0", text="名称", anchor=tk.W)
+        self.file_tree.heading("size", text="大小", anchor=tk.W)
+        self.file_tree.heading("type", text="类型", anchor=tk.W)
+        self.file_tree.heading("modified", text="修改时间", anchor=tk.W)
+        
+        # 滚动条
+        tree_scroll = ttk.Scrollbar(tree_frame, orient="vertical", command=self.file_tree.yview)
+        self.file_tree.configure(yscrollcommand=tree_scroll.set)
+        
+        self.file_tree.grid(row=0, column=0, sticky="nsew")
+        tree_scroll.grid(row=0, column=1, sticky="ns")
+        
+        # 绑定双击事件
+        self.file_tree.bind('<Double-Button-1>', self.on_file_tree_double_click)
+        
+        # 文件操作按钮
+        file_buttons_frame = ctk.CTkFrame(left_frame, fg_color="transparent")
+        file_buttons_frame.grid(row=2, column=0, padx=20, pady=(0, 10))
+        
+        buttons = [
+            ("📥 下载", self.download_selected, "#28a745"),
+            ("🗑️ 删除", self.delete_selected, "#dc3545"),
+            ("📋 复制路径", self.copy_path, "#6c757d"),
+            ("📝 重命名", self.rename_file, "#17a2b8")
+        ]
+        
+        for i, (text, command, color) in enumerate(buttons):
+            btn = ctk.CTkButton(
+                file_buttons_frame,
+                text=text,
+                height=35,
+                fg_color=color,
+                command=command
+            )
+            btn.grid(row=0, column=i, padx=5)
+        
+        # 右侧信息面板
+        right_frame = ctk.CTkFrame(main_content)
+        right_frame.grid(row=0, column=1, sticky="nsew", padx=(5, 0))
+        right_frame.grid_columnconfigure(0, weight=1)
+        right_frame.grid_rowconfigure(1, weight=1)
+        
+        ctk.CTkLabel(
+            right_frame,
+            text="文件信息",
+            font=ctk.CTkFont(size=16, weight="bold")
+        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
+        
+        # 文件信息显示
+        info_frame = ctk.CTkFrame(right_frame)
+        info_frame.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="nsew")
+        info_frame.grid_columnconfigure(1, weight=1)
+        
+        self.file_info_labels = {}
+        info_items = [
+            ("名称:", "name"),
+            ("大小:", "size"),
+            ("类型:", "type"),
+            ("权限:", "permission"),
+            ("修改时间:", "modified"),
+            ("路径:", "path")
+        ]
+        
+        for i, (label, key) in enumerate(info_items):
+            ctk.CTkLabel(
+                info_frame,
+                text=label,
+                font=ctk.CTkFont(size=12, weight="bold")
+            ).grid(row=i, column=0, padx=10, pady=5, sticky="w")
+            
+            self.file_info_labels[key] = ctk.CTkLabel(
+                info_frame,
+                text="-",
+                font=ctk.CTkFont(size=12),
+                text_color="gray"
+            )
+            self.file_info_labels[key].grid(row=i, column=1, padx=10, pady=5, sticky="w")
+        
+        # 预览区域
+        ctk.CTkLabel(
+            right_frame,
+            text="预览",
+            font=ctk.CTkFont(size=16, weight="bold")
+        ).grid(row=2, column=0, padx=20, pady=(10, 5), sticky="w")
+        
+        preview_frame = ctk.CTkFrame(right_frame)
+        preview_frame.grid(row=3, column=0, padx=20, pady=(0, 20), sticky="nsew")
+        preview_frame.grid_columnconfigure(0, weight=1)
+        preview_frame.grid_rowconfigure(0, weight=1)
+        
+        self.preview_text = scrolledtext.ScrolledText(
+            preview_frame,
+            wrap=tk.WORD,
+            font=('Microsoft YaHei', 10),
+            bg=ctk.ThemeManager.theme["CTkFrame"]["fg_color"][1],
+            fg=ctk.ThemeManager.theme["CTkLabel"]["text_color"][1],
+            height=15
+        )
+        self.preview_text.grid(row=0, column=0, padx=5, pady=5, sticky="nsew")
+        self.preview_text.configure(state="disabled")
+        
+        # 初始加载文件列表
+        self.refresh_file_list()
+    
+    def refresh_file_list(self):
+        """刷新文件列表"""
+        if not self.is_connected:
+            return
+        
+        # 清空当前树
+        for item in self.file_tree.get_children():
+            self.file_tree.delete(item)
+        
+        try:
+            # 获取当前路径
+            current_path = self.current_remote_path
+            
+            # 获取文件列表
+            files = self.sftp.listdir_attr(current_path)
+            
+            # 先添加目录，再添加文件
+            dirs = []
+            regular_files = []
+            
+            for f in files:
+                if self.is_directory_attr(f):
+                    dirs.append(f)
+                else:
+                    regular_files.append(f)
+            
+            # 添加目录
+            for f in sorted(dirs, key=lambda x: x.filename.lower()):
+                self.add_file_tree_item(f, "directory")
+            
+            # 添加文件
+            for f in sorted(regular_files, key=lambda x: x.filename.lower()):
+                self.add_file_tree_item(f, "file")
+                
+            # 更新路径显示
+            self.current_path_label.configure(text=current_path)
+            
+        except Exception as e:
+            messagebox.showerror("错误", f"无法读取目录: {str(e)}")
+    
+    def is_directory_attr(self, f):
+        """检查是否为目录"""
+        return f.st_mode & 0o40000
+    
+    def add_file_tree_item(self, f, item_type):
+        """添加项目到文件树"""
+        size = self.format_size(f.st_size) if item_type == "file" else "<DIR>"
+        
+        # 格式化修改时间
+        modified = datetime.fromtimestamp(f.st_mtime).strftime('%Y-%m-%d %H:%M:%S')
+        
+        # 添加项目
+        item_id = self.file_tree.insert("", "end", text=f.filename, 
+                                      values=(size, item_type, modified))
+        
+        # 存储文件属性
+        self.file_tree_items[item_id] = {
+            "filename": f.filename,
+            "type": item_type,
+            "size": f.st_size,
+            "modified": modified,
+            "permission": oct(f.st_mode)[-3:]
+        }
+    
+    def format_size(self, size):
+        """格式化文件大小"""
+        for unit in ['B', 'KB', 'MB', 'GB', 'TB']:
+            if size < 1024.0:
+                return f"{size:.1f} {unit}"
+            size /= 1024.0
+        return f"{size:.1f} PB"
+    
+    def on_file_tree_double_click(self, event):
+        """文件树双击事件"""
+        item = self.file_tree.selection()[0] if self.file_tree.selection() else None
+        if not item:
+            return
+        
+        # 获取项目信息
+        item_info = self.file_tree_items.get(item, {})
+        
+        if item_info.get("type") == "directory":
+            # 如果是目录，进入该目录
+            current_path = self.current_remote_path.rstrip('/')
+            filename = item_info.get("filename", "")
+            new_path = f"{current_path}/{filename}"
+            self.current_remote_path = new_path
+            self.refresh_file_list()
+        else:
+            # 如果是文件，预览文件内容
+            self.preview_selected_file()
+    
+    def preview_selected_file(self):
+        """预览选中的文件"""
+        item = self.file_tree.selection()[0] if self.file_tree.selection() else None
+        if not item:
+            return
+        
+        item_info = self.file_tree_items.get(item, {})
+        if item_info.get("type") != "file":
+            return
+        
+        filename = item_info.get("filename", "")
+        current_path = self.current_remote_path.rstrip('/')
+        file_path = f"{current_path}/{filename}"
+        
+        try:
+            # 获取文件信息
+            file_stat = self.sftp.stat(file_path)
+            
+            # 更新文件信息显示
+            self.update_file_info(file_stat, filename, file_path)
+            
+            # 检查文件大小（限制预览大小为100KB）
+            if file_stat.st_size > 100 * 1024:
+                self.preview_text.configure(state="normal")
+                self.preview_text.delete(1.0, tk.END)
+                self.preview_text.insert(1.0, f"文件大小: {self.format_size(file_stat.st_size)}\n文件过大，请下载后查看。")
+                self.preview_text.configure(state="disabled")
+                return
+            
+            # 读取文件内容
+            with self.sftp.open(file_path, 'r') as f:
+                content = f.read()
+            
+            # 清空并显示内容
+            self.preview_text.configure(state="normal")
+            self.preview_text.delete(1.0, tk.END)
+            
+            # 尝试按文本显示
+            try:
+                if isinstance(content, bytes):
+                    content = content.decode('utf-8', errors='replace')
+                self.preview_text.insert(1.0, content)
+            except:
+                self.preview_text.insert(1.0, f"二进制文件，大小: {self.format_size(file_stat.st_size)}\n无法以文本形式预览。")
+            
+            self.preview_text.configure(state="disabled")
+            
+        except Exception as e:
+            self.preview_text.configure(state="normal")
+            self.preview_text.delete(1.0, tk.END)
+            self.preview_text.insert(1.0, f"无法预览文件: {str(e)}")
+            self.preview_text.configure(state="disabled")
+    
+    def update_file_info(self, file_stat, filename, file_path):
+        """更新文件信息显示"""
+        # 获取文件权限
+        permissions = oct(file_stat.st_mode)[-3:]
+        
+        # 更新标签
+        self.file_info_labels["name"].configure(text=filename)
+        self.file_info_labels["size"].configure(text=self.format_size(file_stat.st_size))
+        self.file_info_labels["type"].configure(text="文件" if not self.is_directory_stat(file_stat) else "目录")
+        self.file_info_labels["permission"].configure(text=permissions)
+        self.file_info_labels["modified"].configure(text=datetime.fromtimestamp(file_stat.st_mtime).strftime('%Y-%m-%d %H:%M:%S'))
+        self.file_info_labels["path"].configure(text=file_path)
+    
+    def is_directory_stat(self, file_stat):
+        """检查文件状态是否为目录"""
+        return file_stat.st_mode & 0o40000
+    
+    def download_selected(self):
+        """下载选中的文件"""
+        items = self.file_tree.selection()
+        if not items:
+            messagebox.showinfo("提示", "请先选择要下载的文件")
+            return
+        
+        for item in items:
+            item_info = self.file_tree_items.get(item, {})
+            if item_info.get("type") == "file":
+                filename = item_info.get("filename", "")
+                current_path = self.current_remote_path.rstrip('/')
+                remote_path = f"{current_path}/{filename}"
+                
+                # 选择保存位置
+                local_path = filedialog.asksaveasfilename(
+                    title=f"保存 {filename}",
+                    initialfile=filename
+                )
+                
+                if local_path:
+                    try:
+                        self.sftp.get(remote_path, local_path)
+                        messagebox.showinfo("成功", f"文件已下载到: {local_path}")
+                    except Exception as e:
+                        messagebox.showerror("错误", f"下载失败: {str(e)}")
+    
+    def delete_selected(self):
+        """删除选中的文件或目录"""
+        items = self.file_tree.selection()
+        if not items:
+            messagebox.showinfo("提示", "请先选择要删除的项目")
+            return
+        
+        if not messagebox.askyesno("确认删除", "确定要删除选中的项目吗？"):
+            return
+        
+        for item in items:
+            item_info = self.file_tree_items.get(item, {})
+            filename = item_info.get("filename", "")
+            current_path = self.current_remote_path.rstrip('/')
+            remote_path = f"{current_path}/{filename}"
+            
+            try:
+                if item_info.get("type") == "directory":
+                    # 删除目录
+                    self.delete_directory_recursive(remote_path)
+                else:
+                    # 删除文件
+                    self.sftp.remove(remote_path)
+                
+            except Exception as e:
+                messagebox.showerror("错误", f"删除失败: {str(e)}")
+        
+        # 刷新文件列表
+        self.refresh_file_list()
+    
+    def delete_directory_recursive(self, remote_path):
+        """递归删除目录"""
+        for f in self.sftp.listdir_attr(remote_path):
+            filepath = f"{remote_path}/{f.filename}"
+            
+            if self.is_directory_attr(f):
+                self.delete_directory_recursive(filepath)
+            else:
+                self.sftp.remove(filepath)
+        
+        self.sftp.rmdir(remote_path)
+    
+    def create_directory(self):
+        """创建新目录"""
+        dir_name = tk.simpledialog.askstring("新建文件夹", "请输入文件夹名称:")
+        if dir_name:
+            try:
+                current_path = self.current_remote_path.rstrip('/')
+                remote_path = f"{current_path}/{dir_name}"
+                self.sftp.mkdir(remote_path)
+                self.refresh_file_list()
+                messagebox.showinfo("成功", f"文件夹 '{dir_name}' 已创建")
+            except Exception as e:
+                messagebox.showerror("错误", f"创建失败: {str(e)}")
+    
+    def upload_file(self):
+        """上传文件"""
+        file_path = filedialog.askopenfilename(
+            title="选择要上传的文件"
+        )
+        
+        if file_path:
+            filename = os.path.basename(file_path)
+            current_path = self.current_remote_path.rstrip('/')
+            remote_path = f"{current_path}/{filename}"
+            
+            try:
+                self.sftp.put(file_path, remote_path)
+                self.refresh_file_list()
+                messagebox.showinfo("成功", f"文件 '{filename}' 已上传")
+            except Exception as e:
+                messagebox.showerror("错误", f"上传失败: {str(e)}")
+    
+    def copy_path(self):
+        """复制文件路径"""
+        item = self.file_tree.selection()[0] if self.file_tree.selection() else None
+        if not item:
+            return
+        
+        item_info = self.file_tree_items.get(item, {})
+        filename = item_info.get("filename", "")
+        current_path = self.current_remote_path.rstrip('/')
+        full_path = f"{current_path}/{filename}"
+        
+        # 复制到剪贴板
+        self.clipboard_clear()
+        self.clipboard_append(full_path)
+        self.sidebar_status.configure(text="路径已复制到剪贴板")
+    
+    def rename_file(self):
+        """重命名文件"""
+        item = self.file_tree.selection()[0] if self.file_tree.selection() else None
+        if not item:
+            messagebox.showinfo("提示", "请先选择要重命名的文件")
+            return
+        
+        item_info = self.file_tree_items.get(item, {})
+        old_name = item_info.get("filename", "")
+        
+        new_name = tk.simpledialog.askstring("重命名", f"请输入新的文件名:\n当前文件名: {old_name}")
+        
+        if new_name and new_name != old_name:
+            try:
+                current_path = self.current_remote_path.rstrip('/')
+                old_path = f"{current_path}/{old_name}"
+                new_path = f"{current_path}/{new_name}"
+                
+                self.sftp.rename(old_path, new_path)
+                self.refresh_file_list()
+                messagebox.showinfo("成功", f"文件已重命名为: {new_name}")
+            except Exception as e:
+                messagebox.showerror("错误", f"重命名失败: {str(e)}")
+    
+    def check_structure(self):
+        """检测网站结构"""
+        if not self.is_connected:
+            messagebox.showwarning("未连接", "请先连接到服务器")
+            return
+        
+        try:
+            # 获取网站根目录结构
+            root_path = self.remote_root_path
+            structure = self.get_directory_structure(root_path)
+            
+            # 显示结构检测结果
+            self.show_structure_result(structure)
+            
+        except Exception as e:
+            messagebox.showerror("错误", f"结构检测失败: {str(e)}")
+    
+    def get_directory_structure(self, path, level=0, max_level=3):
+        """递归获取目录结构"""
+        if level >= max_level:
+            return {"type": "directory", "name": os.path.basename(path), "children": []}
+        
+        structure = {
+            "type": "directory",
+            "name": os.path.basename(path) or "/",
+            "path": path,
+            "children": []
+        }
+        
+        try:
+            items = self.sftp.listdir_attr(path)
+            
+            for item in items:
+                item_path = f"{path.rstrip('/')}/{item.filename}"
+                
+                if self.is_directory_attr(item):
+                    # 如果是目录，递归获取
+                    child_structure = self.get_directory_structure(item_path, level + 1, max_level)
+                    structure["children"].append(child_structure)
+                else:
+                    # 如果是文件
+                    structure["children"].append({
+                        "type": "file",
+                        "name": item.filename,
+                        "size": item.st_size,
+                        "modified": datetime.fromtimestamp(item.st_mtime).strftime('%Y-%m-%d %H:%M:%S')
+                    })
+        
+        except Exception as e:
+            structure["error"] = str(e)
+        
+        return structure
+    
+    def show_structure_result(self, structure):
+        """显示结构检测结果"""
+        result_window = ctk.CTkToplevel(self)
+        result_window.title("网站结构检测结果")
+        result_window.geometry("800x600")
+        
+        # 居中显示
+        result_window.update_idletasks()
+        x = self.winfo_x() + (self.winfo_width() - 800) // 2
+        y = self.winfo_y() + (self.winfo_height() - 600) // 2
+        result_window.geometry(f"+{x}+{y}")
+        
+        # 标题
+        title_frame = ctk.CTkFrame(result_window, fg_color="transparent")
+        title_frame.pack(padx=20, pady=20, fill="x")
+        
+        ctk.CTkLabel(
+            title_frame,
+            text="📁 网站结构检测结果",
+            font=ctk.CTkFont(size=24, weight="bold")
+        ).pack(side="left")
+        
+        # 统计信息
+        stats = self.count_structure_items(structure)
+        stats_text = f"目录: {stats['dirs']} 个, 文件: {stats['files']} 个, 总大小: {self.format_size(stats['total_size'])}"
+        
+        ctk.CTkLabel(
+            title_frame,
+            text=stats_text,
+            font=ctk.CTkFont(size=12),
+            text_color="gray"
+        ).pack(side="right")
+        
+        # 树形视图
+        tree_frame = ctk.CTkFrame(result_window)
+        tree_frame.pack(padx=20, pady=(0, 20), fill="both", expand=True)
+        
+        # 创建Treeview
+        structure_tree = ttk.Treeview(tree_frame, columns=("size", "type", "modified"), height=20)
+        structure_tree.column("#0", width=300)
+        structure_tree.column("size", width=100)
+        structure_tree.column("type", width=100)
+        structure_tree.column("modified", width=150)
+        
+        structure_tree.heading("#0", text="名称")
+        structure_tree.heading("size", text="大小")
+        structure_tree.heading("type", text="类型")
+        structure_tree.heading("modified", text="修改时间")
+        
+        # 添加滚动条
+        scrollbar = ttk.Scrollbar(tree_frame, orient="vertical", command=structure_tree.yview)
+        structure_tree.configure(yscrollcommand=scrollbar.set)
+        
+        structure_tree.pack(side="left", fill="both", expand=True)
+        scrollbar.pack(side="right", fill="y")
+        
+        # 填充数据
+        self.populate_structure_tree(structure_tree, "", structure)
+        
+        # 操作按钮
+        button_frame = ctk.CTkFrame(result_window, fg_color="transparent")
+        button_frame.pack(padx=20, pady=(0, 20))
+        
+        ctk.CTkButton(
+            button_frame,
+            text="💾 导出报告",
+            width=120,
+            command=lambda: self.export_structure_report(structure)
+        ).pack(side="left", padx=5)
+        
+        ctk.CTkButton(
+            button_frame,
+            text="📋 复制路径",
+            width=120,
+            command=lambda: self.copy_structure_path(structure)
+        ).pack(side="left", padx=5)
+        
+        ctk.CTkButton(
+            button_frame,
+            text="关闭",
+            width=120,
+            fg_color="#6c757d",
+            command=result_window.destroy
+        ).pack(side="left", padx=5)
+    
+    def count_structure_items(self, structure):
+        """统计结构中的项目"""
+        stats = {"dirs": 0, "files": 0, "total_size": 0}
+        
+        def count_recursive(node):
+            if node["type"] == "directory":
+                stats["dirs"] += 1
+                for child in node.get("children", []):
+                    count_recursive(child)
+            else:
+                stats["files"] += 1
+                stats["total_size"] += node.get("size", 0)
+        
+        count_recursive(structure)
+        return stats
+    
+    def populate_structure_tree(self, tree, parent_id, node):
+        """填充结构树"""
+        node_id = tree.insert(parent_id, "end", 
+                             text=node["name"],
+                             values=(
+                                 self.format_size(node.get("size", 0)),
+                                 node["type"],
+                                 node.get("modified", "")
+                             ))
+        
+        if node["type"] == "directory":
+            for child in node.get("children", []):
+                self.populate_structure_tree(tree, node_id, child)
+    
+    def export_structure_report(self, structure):
+        """导出结构报告"""
+        file_path = filedialog.asksaveasfilename(
+            title="导出结构报告",
+            defaultextension=".txt",
+            filetypes=[("文本文件", "*.txt"), ("JSON文件", "*.json"), ("所有文件", "*.*")],
+            initialfile="网站结构报告.txt"
+        )
+        
+        if file_path:
+            try:
+                if file_path.endswith('.json'):
+                    with open(file_path, 'w', encoding='utf-8') as f:
+                        json.dump(structure, f, ensure_ascii=False, indent=2)
+                else:
+                    report = self.generate_text_report(structure)
+                    with open(file_path, 'w', encoding='utf-8') as f:
+                        f.write(report)
+                
+                messagebox.showinfo("成功", f"报告已导出到: {file_path}")
+            except Exception as e:
+                messagebox.showerror("错误", f"导出失败: {str(e)}")
+    
+    def generate_text_report(self, structure, indent=0):
+        """生成文本报告"""
+        indent_str = "  " * indent
+        
+        if structure["type"] == "directory":
+            report = f"{indent_str}📁 {structure['name']}\n"
+            for child in structure.get("children", []):
+                report += self.generate_text_report(child, indent + 1)
+        else:
+            size_str = self.format_size(structure.get("size", 0))
+            report = f"{indent_str}📄 {structure['name']} ({size_str})\n"
+        
+        return report
+    
+    def copy_structure_path(self, structure):
+        """复制结构路径"""
+        path = structure.get("path", "")
+        if path:
+            self.clipboard_clear()
+            self.clipboard_append(path)
+            self.sidebar_status.configure(text="路径已复制到剪贴板")
+    
+    # 以下为已有的其他方法，保持不变
     def show_editor(self):
         """显示文章编辑器"""
         if not self.is_connected:
@@ -1689,6 +2449,8 @@ class CompleteWebsiteManager(ctk.CTk):
         功能：
         • 远程网站管理
         • 文章编辑和发布
+        • 文件管理和同步
+        • 网站结构检测
         • 数据同步和备份
         • 网站分析和统计
         
@@ -1806,26 +2568,32 @@ class CompleteWebsiteManager(ctk.CTk):
         1. 连接服务器
            • 输入服务器地址、端口、用户名、密码
            • 点击"连接服务器"按钮
-           • 连接成功后自动跳转到文章编辑器
+           • 连接成功后自动跳转到文件管理器
         
-        2. 文章编辑
+        2. 文件管理
+           • 浏览远程服务器文件
+           • 上传、下载、删除文件
+           • 创建和管理文件夹
+           • 检测网站结构
+        
+        3. 文章编辑
            • 选择文章类型：公会决策或玄剑周报
            • 选择或新建文章
            • 编辑文章内容和信息
            • 点击"保存"保存到本地缓存
            • 点击"上传"同步到服务器
         
-        3. 数据同步
+        4. 数据同步
            • 点击"同步"从服务器获取最新数据
            • 自动同步连接后的数据
            • 手动同步需要的数据
         
-        4. 网站分析
+        5. 网站分析
            • 查看网站统计信息
            • 查看文章发布情况
            • 生成网站报告
         
-        5. 系统设置
+        6. 系统设置
            • 更改界面主题
            • 配置连接参数
            • 清理缓存数据
