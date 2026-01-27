@@ -71,8 +71,11 @@ class CompleteWebsiteManager(ctk.CTk):
             if os.path.exists(icon_path):
                 self.iconbitmap(icon_path)
             else:
-                # 创建默认图标
-                self.iconbitmap(default=None)
+                # 尝试从程序目录查找
+                current_dir = os.path.dirname(os.path.abspath(__file__))
+                icon_path = os.path.join(current_dir, "1.ico")
+                if os.path.exists(icon_path):
+                    self.iconbitmap(icon_path)
         except:
             pass
     
@@ -90,7 +93,7 @@ class CompleteWebsiteManager(ctk.CTk):
         self.main_container = ctk.CTkFrame(self, corner_radius=0)
         self.main_container.grid(row=0, column=1, sticky="nsew", padx=0, pady=0)
         self.main_container.grid_columnconfigure(0, weight=1)
-        self.main_container.grid_rowconfigure(1, weight=1)
+        self.main_container.grid_rowconfigure(0, weight=1)  # 只有一行，权重为1
         
         # 显示欢迎界面
         self.show_welcome()
@@ -303,17 +306,18 @@ class CompleteWebsiteManager(ctk.CTk):
         ).pack()
     
     def show_connection(self):
-        """显示服务器连接界面 - 已修复GUI问题"""
+        """显示服务器连接界面 - 重新设计"""
         self.clear_main_container()
         
-        # 使用可滚动框架
-        scroll_frame = ctk.CTkScrollableFrame(self.main_container, corner_radius=0)
-        scroll_frame.grid(row=0, column=0, sticky="nsew", padx=0, pady=0)
-        scroll_frame.grid_columnconfigure(0, weight=1)
+        # 创建主框架，使用grid布局
+        main_frame = ctk.CTkFrame(self.main_container)
+        main_frame.pack(fill="both", expand=True, padx=20, pady=20)
+        main_frame.grid_columnconfigure(0, weight=1)
+        main_frame.grid_rowconfigure(1, weight=1)
         
-        # 标题
-        title_frame = ctk.CTkFrame(scroll_frame, fg_color="transparent")
-        title_frame.grid(row=0, column=0, sticky="ew", padx=40, pady=(40, 20))
+        # 标题区域
+        title_frame = ctk.CTkFrame(main_frame, fg_color="transparent")
+        title_frame.grid(row=0, column=0, sticky="ew", padx=10, pady=(10, 20))
         
         ctk.CTkLabel(
             title_frame,
@@ -328,20 +332,20 @@ class CompleteWebsiteManager(ctk.CTk):
             text_color="gray"
         ).pack(side="left", padx=(20, 0))
         
-        # 连接配置卡片
-        config_card = ctk.CTkFrame(scroll_frame, corner_radius=15)
-        config_card.grid(row=1, column=0, sticky="ew", padx=40, pady=(0, 20))
+        # 创建可滚动框架
+        scrollable_frame = ctk.CTkScrollableFrame(main_frame, height=600)
+        scrollable_frame.grid(row=1, column=0, sticky="nsew", padx=10, pady=(0, 10))
+        scrollable_frame.grid_columnconfigure(0, weight=1)
         
-        # 配置卡片标题
+        # 连接配置卡片
+        config_card = ctk.CTkFrame(scrollable_frame, corner_radius=15)
+        config_card.pack(fill="x", padx=5, pady=(0, 15))
+        
         ctk.CTkLabel(
             config_card,
             text="连接配置",
             font=ctk.CTkFont(size=22, weight="bold")
         ).pack(padx=30, pady=(30, 20), anchor="w")
-        
-        # 配置字段框架
-        fields_frame = ctk.CTkFrame(config_card, fg_color="transparent")
-        fields_frame.pack(padx=20, pady=(0, 10), fill="x")
         
         # 配置字段
         fields = [
@@ -354,15 +358,15 @@ class CompleteWebsiteManager(ctk.CTk):
         
         self.conn_entries = {}
         for label, key, default, is_password in fields:
-            field_frame = ctk.CTkFrame(fields_frame, fg_color="transparent", height=60)
-            field_frame.pack(fill="x", pady=5)
+            field_frame = ctk.CTkFrame(config_card, fg_color="transparent")
+            field_frame.pack(fill="x", padx=30, pady=8)
             
             ctk.CTkLabel(
                 field_frame,
                 text=label,
                 font=ctk.CTkFont(size=14),
-                width=120
-            ).pack(side="left", padx=(10, 10))
+                width=100
+            ).pack(side="left", padx=(0, 15))
             
             if is_password:
                 entry = ctk.CTkEntry(
@@ -380,7 +384,7 @@ class CompleteWebsiteManager(ctk.CTk):
                 if default:
                     entry.insert(0, default)
             
-            entry.pack(side="left", fill="x", expand=True, padx=(0, 10))
+            entry.pack(side="left", fill="x", expand=True)
             self.conn_entries[key] = entry
         
         # 连接按钮框架
@@ -407,8 +411,8 @@ class CompleteWebsiteManager(ctk.CTk):
         ).pack(side="left")
         
         # 配置管理卡片
-        mgmt_card = ctk.CTkFrame(scroll_frame, corner_radius=15)
-        mgmt_card.grid(row=2, column=0, sticky="ew", padx=40, pady=(0, 20))
+        mgmt_card = ctk.CTkFrame(scrollable_frame, corner_radius=15)
+        mgmt_card.pack(fill="x", padx=5, pady=(0, 15))
         
         ctk.CTkLabel(
             mgmt_card,
@@ -445,8 +449,8 @@ class CompleteWebsiteManager(ctk.CTk):
         ).pack(side="left", padx=5)
         
         # 历史记录卡片
-        history_card = ctk.CTkFrame(scroll_frame, corner_radius=15)
-        history_card.grid(row=3, column=0, sticky="ew", padx=40, pady=(0, 40))
+        history_card = ctk.CTkFrame(scrollable_frame, corner_radius=15)
+        history_card.pack(fill="x", padx=5, pady=(0, 15))
         
         ctk.CTkLabel(
             history_card,
@@ -454,23 +458,27 @@ class CompleteWebsiteManager(ctk.CTk):
             font=ctk.CTkFont(size=22, weight="bold")
         ).pack(padx=30, pady=(30, 20), anchor="w")
         
-        # 历史记录列表
+        # 历史记录列表框架
         history_list_frame = ctk.CTkFrame(history_card)
         history_list_frame.pack(padx=30, pady=(0, 20), fill="both", expand=True)
         
+        # 创建Listbox和滚动条
+        listbox_frame = ctk.CTkFrame(history_list_frame)
+        listbox_frame.pack(fill="both", expand=True)
+        
         self.history_listbox = tk.Listbox(
-            history_list_frame,
+            listbox_frame,
             bg=ctk.ThemeManager.theme["CTkFrame"]["fg_color"][1],
             fg=ctk.ThemeManager.theme["CTkLabel"]["text_color"][1],
             selectbackground=ctk.ThemeManager.theme["CTkButton"]["fg_color"][1],
             borderwidth=0,
             highlightthickness=0,
             font=('Microsoft YaHei', 11),
-            height=8
+            height=6
         )
         self.history_listbox.pack(side="left", fill="both", expand=True, padx=(0, 2))
         
-        scrollbar = tk.Scrollbar(history_list_frame, orient="vertical", command=self.history_listbox.yview)
+        scrollbar = tk.Scrollbar(listbox_frame, orient="vertical", command=self.history_listbox.yview)
         self.history_listbox.config(yscrollcommand=scrollbar.set)
         scrollbar.pack(side="right", fill="y")
         
@@ -548,6 +556,7 @@ class CompleteWebsiteManager(ctk.CTk):
             self.sftp = self.ssh.open_sftp()
             self.is_connected = True
             self.remote_root_path = self.connection_config["path"]
+            self.current_remote_path = self.remote_root_path
             
             # 保存历史记录
             self.save_to_history()
@@ -768,6 +777,697 @@ class CompleteWebsiteManager(ctk.CTk):
             
             self.load_history_list()
     
+    def show_editor(self):
+        """显示文章编辑器"""
+        if not self.is_connected:
+            messagebox.showwarning("未连接", "请先连接到服务器")
+            self.show_connection()
+            return
+        
+        self.clear_main_container()
+        
+        # 编辑器容器
+        editor_container = ctk.CTkFrame(self.main_container, corner_radius=0)
+        editor_container.pack(fill="both", expand=True, padx=0, pady=0)
+        editor_container.grid_columnconfigure(0, weight=1)
+        editor_container.grid_rowconfigure(1, weight=1)
+        
+        # 顶部工具栏
+        toolbar = ctk.CTkFrame(editor_container, height=60)
+        toolbar.pack(fill="x", padx=20, pady=10)
+        
+        # 路径显示
+        ctk.CTkLabel(toolbar, text="路径:").pack(side="left", padx=(0, 10), pady=10)
+        
+        path_label = ctk.CTkLabel(
+            toolbar,
+            text=self.remote_root_path,
+            font=ctk.CTkFont(size=12),
+            text_color="gray"
+        )
+        path_label.pack(side="left", padx=(0, 10), pady=10)
+        
+        # 同步按钮
+        sync_frame = ctk.CTkFrame(toolbar, fg_color="transparent")
+        sync_frame.pack(side="right", padx=10, pady=10)
+        
+        self.sync_status = ctk.CTkLabel(
+            sync_frame,
+            text="就绪",
+            font=ctk.CTkFont(size=12),
+            text_color="gray"
+        )
+        self.sync_status.pack(side="left", padx=(0, 10))
+        
+        ctk.CTkButton(
+            sync_frame,
+            text="🔄 同步",
+            width=80,
+            height=30,
+            command=self.sync_data
+        ).pack(side="left")
+        
+        # 主编辑区域
+        main_editor = ctk.CTkFrame(editor_container)
+        main_editor.pack(fill="both", expand=True, padx=20, pady=(0, 20))
+        
+        # 文章类型和选择
+        type_frame = ctk.CTkFrame(main_editor)
+        type_frame.pack(fill="x", pady=(0, 10))
+        
+        ctk.CTkLabel(type_frame, text="文章类型:").pack(side="left", padx=20, pady=10)
+        
+        self.article_type = ctk.StringVar(value="decisions")
+        ctk.CTkRadioButton(
+            type_frame,
+            text="公会决策",
+            variable=self.article_type,
+            value="decisions",
+            command=self.on_type_change
+        ).pack(side="left", padx=5, pady=10)
+        
+        ctk.CTkRadioButton(
+            type_frame,
+            text="玄剑周报",
+            variable=self.article_type,
+            value="weekly",
+            command=self.on_type_change
+        ).pack(side="left", padx=5, pady=10)
+        
+        # 文章选择
+        select_frame = ctk.CTkFrame(type_frame, fg_color="transparent")
+        select_frame.pack(side="right", padx=20, pady=10)
+        
+        ctk.CTkLabel(select_frame, text="选择文章:").pack(side="left", padx=(0, 5))
+        
+        self.article_var = ctk.StringVar()
+        self.article_combo = ctk.CTkComboBox(
+            select_frame,
+            variable=self.article_var,
+            state="readonly",
+            width=250,
+            command=self.on_article_select
+        )
+        self.article_combo.pack(side="left", padx=(0, 5))
+        
+        ctk.CTkButton(
+            select_frame,
+            text="📝 新建",
+            width=60,
+            command=self.new_article
+        ).pack(side="left")
+        
+        # 编辑区域
+        edit_area = ctk.CTkFrame(main_editor)
+        edit_area.pack(fill="both", expand=True, pady=(0, 10))
+        
+        # 左侧：内容编辑
+        left_frame = ctk.CTkFrame(edit_area)
+        left_frame.pack(side="left", fill="both", expand=True, padx=(0, 5))
+        
+        ctk.CTkLabel(
+            left_frame,
+            text="文章内容",
+            font=ctk.CTkFont(size=16, weight="bold")
+        ).pack(padx=20, pady=(20, 10), anchor="w")
+        
+        self.content_text = scrolledtext.ScrolledText(
+            left_frame,
+            wrap=tk.WORD,
+            font=('Microsoft YaHei', 12),
+            bg=ctk.ThemeManager.theme["CTkFrame"]["fg_color"][1],
+            fg=ctk.ThemeManager.theme["CTkLabel"]["text_color"][1],
+            height=25
+        )
+        self.content_text.pack(padx=20, pady=(0, 20), fill="both", expand=True)
+        self.content_text.bind('<KeyRelease>', self.update_word_count)
+        
+        # 右侧：文章信息
+        right_frame = ctk.CTkFrame(edit_area)
+        right_frame.pack(side="right", fill="both", padx=(5, 0))
+        
+        ctk.CTkLabel(
+            right_frame,
+            text="文章信息",
+            font=ctk.CTkFont(size=16, weight="bold")
+        ).pack(padx=20, pady=(20, 10), anchor="w")
+        
+        # 文章信息表单
+        info_frame = ctk.CTkFrame(right_frame, fg_color="transparent")
+        info_frame.pack(padx=20, pady=10, fill="both", expand=True)
+        
+        # 标题
+        ctk.CTkLabel(info_frame, text="标题:").grid(row=0, column=0, sticky="w", pady=5)
+        self.title_entry = ctk.CTkEntry(info_frame)
+        self.title_entry.grid(row=0, column=1, padx=(10, 0), pady=5, sticky="ew")
+        
+        # 日期
+        ctk.CTkLabel(info_frame, text="日期:").grid(row=1, column=0, sticky="w", pady=5)
+        self.date_entry = ctk.CTkEntry(info_frame, width=120)
+        self.date_entry.grid(row=1, column=1, padx=(10, 0), pady=5, sticky="w")
+        self.date_entry.insert(0, datetime.now().strftime("%Y-%m-%d"))
+        
+        # 发布机构
+        ctk.CTkLabel(info_frame, text="发布机构:").grid(row=2, column=0, sticky="w", pady=5)
+        self.publisher_entry = ctk.CTkEntry(info_frame)
+        self.publisher_entry.grid(row=2, column=1, padx=(10, 0), pady=5, sticky="ew")
+        self.publisher_entry.insert(0, "玄剑公会高层管理组")
+        
+        # 标签
+        ctk.CTkLabel(info_frame, text="标签:").grid(row=3, column=0, sticky="w", pady=5)
+        self.tags_entry = ctk.CTkEntry(info_frame)
+        self.tags_entry.grid(row=3, column=1, padx=(10, 0), pady=5, sticky="ew")
+        
+        # 图片
+        ctk.CTkLabel(info_frame, text="图片:").grid(row=4, column=0, sticky="w", pady=5)
+        self.images_entry = ctk.CTkEntry(info_frame)
+        self.images_entry.grid(row=4, column=1, padx=(10, 0), pady=5, sticky="ew")
+        
+        # 文章状态
+        ctk.CTkLabel(info_frame, text="文章ID:").grid(row=5, column=0, sticky="w", pady=5)
+        self.article_id_label = ctk.CTkLabel(
+            info_frame,
+            text="0",
+            text_color="gray"
+        )
+        self.article_id_label.grid(row=5, column=1, padx=(10, 0), pady=5, sticky="w")
+        
+        # 字数统计
+        ctk.CTkLabel(info_frame, text="字数:").grid(row=6, column=0, sticky="w", pady=5)
+        self.word_count_label = ctk.CTkLabel(
+            info_frame,
+            text="0 字符",
+            text_color="gray"
+        )
+        self.word_count_label.grid(row=6, column=1, padx=(10, 0), pady=5, sticky="w")
+        
+        # 配置列权重
+        info_frame.grid_columnconfigure(1, weight=1)
+        
+        # 底部按钮
+        button_frame = ctk.CTkFrame(editor_container)
+        button_frame.pack(fill="x", padx=20, pady=(0, 10))
+        
+        buttons = [
+            ("💾 保存", self.save_article, "#28a745"),
+            ("📤 上传", self.upload_article, "#007bff"),
+            ("🗑️ 删除", self.delete_article, "#dc3545"),
+            ("👁️ 预览", self.preview_article, "#17a2b8"),
+            ("🔄 重置", self.reset_article, "#6c757d"),
+            ("📋 导出", self.export_article, "#ffc107")
+        ]
+        
+        for i, (text, command, color) in enumerate(buttons):
+            btn = ctk.CTkButton(
+                button_frame,
+                text=text,
+                height=40,
+                fg_color=color,
+                command=command
+            )
+            btn.grid(row=0, column=i, padx=5, pady=10, sticky="ew")
+        
+        # 配置按钮框架列权重
+        for i in range(len(buttons)):
+            button_frame.grid_columnconfigure(i, weight=1)
+        
+        # 同步数据
+        self.sync_data()
+    
+    def sync_data(self):
+        """同步数据"""
+        if not self.is_connected:
+            messagebox.showwarning("未连接", "请先连接到服务器")
+            return
+        
+        self.sync_status.configure(text="同步中...")
+        
+        threading.Thread(target=self._sync_thread, daemon=True).start()
+    
+    def _sync_thread(self):
+        """同步线程"""
+        try:
+            # 同步JSON文件
+            json_path = f"{self.remote_root_path}/data/posts.json"
+            
+            try:
+                # 读取远程JSON
+                with self.sftp.open(json_path, 'r') as f:
+                    json_data = f.read().decode('utf-8')
+                    self.data = json.loads(json_data)
+                
+                # 更新文章列表
+                self.after(0, self.update_article_list)
+                self.after(0, self._on_sync_success)
+                
+            except FileNotFoundError:
+                self.after(0, self._on_sync_no_json)
+                
+        except Exception as e:
+            self.after(0, self._on_sync_error, str(e))
+    
+    def _on_sync_success(self):
+        """同步成功"""
+        self.sync_status.configure(text=f"已同步 {datetime.now().strftime('%H:%M:%S')}")
+        self.sidebar_status.configure(text="数据已同步")
+        self.last_sync_time = datetime.now()
+        
+        messagebox.showinfo("同步成功", "数据已从服务器同步")
+    
+    def _on_sync_no_json(self):
+        """没有JSON文件"""
+        self.sync_status.configure(text="无配置文件")
+        self.data = {"decisions": [], "weekly": []}
+        self.update_article_list()
+        messagebox.showinfo("提示", "未找到配置文件，已创建新文件")
+    
+    def _on_sync_error(self, error_msg):
+        """同步错误"""
+        self.sync_status.configure(text="同步失败")
+        messagebox.showerror("同步错误", f"同步失败：\n{error_msg}")
+    
+    def update_article_list(self):
+        """更新文章列表"""
+        article_type = self.article_type.get()
+        articles = self.data.get(article_type, [])
+        
+        titles = [article.get('title', '无标题') for article in articles]
+        self.article_combo.configure(values=titles)
+        
+        if titles:
+            self.article_combo.set(titles[0])
+            self.load_article_data(articles[0])
+        else:
+            self.clear_article_form()
+    
+    def load_article_data(self, article):
+        """加载文章数据"""
+        self.clear_article_form()
+        
+        self.title_entry.insert(0, article.get('title', ''))
+        self.date_entry.delete(0, tk.END)
+        self.date_entry.insert(0, article.get('date', datetime.now().strftime("%Y-%m-%d")))
+        self.publisher_entry.delete(0, tk.END)
+        self.publisher_entry.insert(0, article.get('publisher', ''))
+        
+        tags = article.get('tags', [])
+        if isinstance(tags, list):
+            self.tags_entry.insert(0, ', '.join(tags))
+        
+        images = article.get('images', [])
+        if isinstance(images, list):
+            self.images_entry.insert(0, ', '.join(images))
+        
+        # 获取内容
+        content_file = article.get('contentFile', '')
+        if content_file and self.is_connected:
+            try:
+                remote_path = f"{self.remote_root_path}/{content_file}"
+                with self.sftp.open(remote_path, 'r') as f:
+                    content = f.read().decode('utf-8')
+                    self.content_text.delete(1.0, tk.END)
+                    self.content_text.insert(1.0, content)
+                    self.current_article_content = content
+            except:
+                self.content_text.delete(1.0, tk.END)
+                self.content_text.insert(1.0, "[无法读取内容文件]")
+        
+        self.current_article_id = article.get('id', 0)
+        self.article_id_label.configure(text=str(self.current_article_id))
+        self.update_word_count()
+    
+    def clear_article_form(self):
+        """清空文章表单"""
+        self.title_entry.delete(0, tk.END)
+        self.date_entry.delete(0, tk.END)
+        self.date_entry.insert(0, datetime.now().strftime("%Y-%m-%d"))
+        self.publisher_entry.delete(0, tk.END)
+        self.publisher_entry.insert(0, "玄剑公会高层管理组")
+        self.tags_entry.delete(0, tk.END)
+        self.images_entry.delete(0, tk.END)
+        self.content_text.delete(1.0, tk.END)
+        self.current_article_id = 0
+        self.current_article_content = ""
+        self.article_id_label.configure(text="0")
+        self.update_word_count()
+    
+    def update_word_count(self, event=None):
+        """更新字数统计"""
+        content = self.content_text.get(1.0, tk.END).strip()
+        char_count = len(content)
+        word_count = len(content.split())
+        self.word_count_label.configure(text=f"{char_count} 字符, {word_count} 词")
+    
+    def new_article(self):
+        """新建文章"""
+        if self.content_text.get(1.0, tk.END).strip():
+            response = messagebox.askyesnocancel("新建文章", "当前文章有未保存的更改，是否保存？")
+            if response is None:
+                return
+            elif response:
+                self.save_article()
+        
+        self.clear_article_form()
+        self.article_combo.set("")
+        
+        # 生成新ID
+        article_type = self.article_type.get()
+        articles = self.data.get(article_type, [])
+        
+        if articles:
+            max_id = max(article.get('id', 0) for article in articles)
+            self.current_article_id = max_id + 1
+        else:
+            self.current_article_id = 1
+        
+        self.article_id_label.configure(text=str(self.current_article_id))
+        self.sidebar_status.configure(text=f"新建文章 ID: {self.current_article_id}")
+    
+    def save_article(self):
+        """保存文章 - 修复：只保存到本地缓存"""
+        # 验证输入
+        title = self.title_entry.get().strip()
+        date = self.date_entry.get().strip()
+        publisher = self.publisher_entry.get().strip()
+        content = self.content_text.get(1.0, tk.END).strip()
+        
+        if not all([title, date, publisher, content]):
+            messagebox.showwarning("输入错误", "请填写所有必填字段")
+            return False
+        
+        # 处理标签和图片
+        tags_str = self.tags_entry.get().strip()
+        tags = [tag.strip() for tag in tags_str.split(',') if tag.strip()] if tags_str else []
+        
+        images_str = self.images_entry.get().strip()
+        images = [img.strip() for img in images_str.split(',') if img.strip()] if images_str else []
+        
+        article_type = self.article_type.get()
+        
+        # 生成内容文件名 - 使用安全的文件名
+        safe_title = ''.join(c for c in title if c.isalnum() or c in (' ', '-', '_', '【', '】', '（', '）')).strip()
+        safe_title = safe_title.replace(' ', '_')[:50]
+        date_str = date.replace('-', '')
+        filename = f"{date_str}_{safe_title}.txt"
+        content_file = f"data/{article_type}/{filename}"
+        
+        # 创建文章数据
+        article_data = {
+            "id": self.current_article_id,
+            "title": title,
+            "date": date,
+            "publisher": publisher,
+            "tags": tags,
+            "images": images,
+            "contentFile": content_file,
+            "content": content  # 临时保存内容
+        }
+        
+        # 保存到数据
+        articles = self.data.get(article_type, [])
+        
+        # 查找是否已存在
+        existing_index = -1
+        for i, article in enumerate(articles):
+            if article.get('id') == self.current_article_id:
+                existing_index = i
+                break
+        
+        if existing_index >= 0:
+            articles[existing_index] = article_data
+        else:
+            articles.append(article_data)
+        
+        self.data[article_type] = articles
+        
+        # 更新文章列表
+        self.update_article_list()
+        
+        # 缓存内容
+        self.current_article_content = content
+        
+        messagebox.showinfo("保存成功", "文章已保存到本地缓存")
+        return True
+    
+    def upload_article(self):
+        """上传文章 - 修复：同时上传txt文件和更新posts.json"""
+        if not self.is_connected:
+            messagebox.showwarning("未连接", "请先连接到服务器")
+            return
+        
+        # 先保存到本地
+        if not self.save_article():
+            return
+        
+        threading.Thread(target=self._upload_thread, daemon=True).start()
+    
+    def _upload_thread(self):
+        """上传线程 - 修复：确保创建txt文件"""
+        try:
+            article_type = self.article_type.get()
+            articles = self.data.get(article_type, [])
+            article_data = None
+            
+            # 查找当前文章
+            for article in articles:
+                if article.get('id') == self.current_article_id:
+                    article_data = article
+                    break
+            
+            if not article_data:
+                self.after(0, lambda: messagebox.showerror("错误", "未找到文章数据"))
+                return
+            
+            # 获取文章内容
+            content = article_data.get('content', '')
+            content_file = article_data.get('contentFile', '')
+            
+            # 上传内容文件（TXT文件）
+            if content_file and content:
+                remote_txt_path = f"{self.remote_root_path}/{content_file}"
+                
+                # 确保目录存在 - 使用正确的路径分隔符
+                remote_dir = os.path.dirname(remote_txt_path)
+                try:
+                    # 尝试检查目录是否存在
+                    self.sftp.stat(remote_dir)
+                except FileNotFoundError:
+                    # 目录不存在，逐级创建
+                    parts = remote_dir.split('/')
+                    current_path = ""
+                    for part in parts:
+                        if part:  # 跳过空的部分
+                            current_path = f"{current_path}/{part}" if current_path else f"/{part}"
+                            try:
+                                self.sftp.stat(current_path)
+                            except FileNotFoundError:
+                                print(f"创建目录: {current_path}")
+                                self.sftp.mkdir(current_path)
+                
+                # 上传TXT文件
+                with self.sftp.open(remote_txt_path, 'w') as f:
+                    f.write(content.encode('utf-8'))
+                print(f"已上传TXT文件: {remote_txt_path}")
+            
+            # 上传JSON文件
+            json_path = f"{self.remote_root_path}/data/posts.json"
+            json_dir = os.path.dirname(json_path)
+            
+            # 确保data目录存在
+            try:
+                self.sftp.stat(json_dir)
+            except FileNotFoundError:
+                parts = json_dir.split('/')
+                current_path = ""
+                for part in parts:
+                    if part:
+                        current_path = f"{current_path}/{part}" if current_path else f"/{part}"
+                        try:
+                            self.sftp.stat(current_path)
+                        except FileNotFoundError:
+                            print(f"创建目录: {current_path}")
+                            self.sftp.mkdir(current_path)
+            
+            # 准备上传的数据（移除临时content字段）
+            upload_data = {}
+            for key, articles_list in self.data.items():
+                upload_data[key] = []
+                for article in articles_list:
+                    article_copy = article.copy()
+                    if 'content' in article_copy:
+                        del article_copy['content']
+                    upload_data[key].append(article_copy)
+            
+            # 上传JSON
+            with self.sftp.open(json_path, 'w') as f:
+                json_str = json.dumps(upload_data, ensure_ascii=False, indent=2)
+                f.write(json_str.encode('utf-8'))
+            print(f"已更新JSON文件: {json_path}")
+            
+            self.after(0, self._on_upload_success)
+            
+        except Exception as e:
+            print(f"上传错误: {str(e)}")
+            self.after(0, self._on_upload_error, str(e))
+    
+    def _on_upload_success(self):
+        """上传成功"""
+        messagebox.showinfo("上传成功", "文章已上传到服务器（包括TXT文件和JSON文件）")
+        self.sidebar_status.configure(text="文章已上传")
+        self.sync_status.configure(text=f"已上传 {datetime.now().strftime('%H:%M')}")
+    
+    def _on_upload_error(self, error_msg):
+        """上传错误"""
+        messagebox.showerror("上传错误", f"上传失败：\n{error_msg}")
+        self.sidebar_status.configure(text="上传失败")
+    
+    def delete_article(self):
+        """删除文章"""
+        if not self.current_article_id:
+            messagebox.showwarning("警告", "没有选中任何文章")
+            return
+        
+        response = messagebox.askyesno("确认删除", "确定要删除这篇文章吗？此操作不可撤销。")
+        if not response:
+            return
+        
+        article_type = self.article_type.get()
+        articles = self.data.get(article_type, [])
+        
+        new_articles = [article for article in articles if article.get('id') != self.current_article_id]
+        self.data[article_type] = new_articles
+        
+        self.clear_article_form()
+        self.update_article_list()
+        
+        messagebox.showinfo("删除成功", "文章已删除")
+    
+    def reset_article(self):
+        """重置文章"""
+        response = messagebox.askyesno("确认重置", "确定要重置当前文章吗？所有未保存的更改将丢失。")
+        if response:
+            article_type = self.article_type.get()
+            articles = self.data.get(article_type, [])
+            
+            for article in articles:
+                if article.get('id') == self.current_article_id:
+                    self.load_article_data(article)
+                    break
+    
+    def preview_article(self):
+        """预览文章"""
+        if not self.current_article_id:
+            messagebox.showwarning("警告", "没有选中任何文章")
+            return
+        
+        # 创建预览窗口
+        preview_window = ctk.CTkToplevel(self)
+        preview_window.title("文章预览")
+        preview_window.geometry("800x600")
+        
+        # 居中显示
+        preview_window.update_idletasks()
+        x = self.winfo_x() + (self.winfo_width() - 800) // 2
+        y = self.winfo_y() + (self.winfo_height() - 600) // 2
+        preview_window.geometry(f"+{x}+{y}")
+        
+        # 预览内容
+        preview_frame = ctk.CTkFrame(preview_window)
+        preview_frame.pack(fill="both", expand=True, padx=10, pady=10)
+        
+        title = self.title_entry.get().strip()
+        date = self.date_entry.get().strip()
+        publisher = self.publisher_entry.get().strip()
+        content = self.content_text.get(1.0, tk.END).strip()
+        
+        # 预览标题
+        ctk.CTkLabel(
+            preview_frame,
+            text=title,
+            font=ctk.CTkFont(size=24, weight="bold"),
+            wraplength=750
+        ).pack(padx=20, pady=(20, 10), anchor="w")
+        
+        # 预览信息
+        info_frame = ctk.CTkFrame(preview_frame, fg_color="transparent")
+        info_frame.pack(padx=20, pady=(0, 20), fill="x")
+        
+        ctk.CTkLabel(
+            info_frame,
+            text=f"发布日期：{date}",
+            font=ctk.CTkFont(size=12),
+            text_color="gray"
+        ).pack(side="left", padx=(0, 20))
+        
+        ctk.CTkLabel(
+            info_frame,
+            text=f"发布机构：{publisher}",
+            font=ctk.CTkFont(size=12),
+            text_color="gray"
+        ).pack(side="left")
+        
+        # 预览内容
+        content_frame = ctk.CTkFrame(preview_frame)
+        content_frame.pack(fill="both", expand=True, padx=20, pady=(0, 20))
+        
+        preview_text = scrolledtext.ScrolledText(
+            content_frame,
+            wrap=tk.WORD,
+            font=('Microsoft YaHei', 12),
+            bg="white",
+            fg="black",
+            borderwidth=0,
+            highlightthickness=0
+        )
+        preview_text.pack(fill="both", expand=True, padx=5, pady=5)
+        preview_text.insert(1.0, content)
+        preview_text.configure(state="disabled")
+    
+    def export_article(self):
+        """导出文章"""
+        if not self.current_article_id:
+            messagebox.showwarning("警告", "没有选中任何文章")
+            return
+        
+        content = self.content_text.get(1.0, tk.END).strip()
+        title = self.title_entry.get().strip()
+        
+        if not content or not title:
+            messagebox.showwarning("警告", "文章内容或标题为空")
+            return
+        
+        file_path = filedialog.asksaveasfilename(
+            title="导出文章",
+            defaultextension=".txt",
+            filetypes=[("文本文件", "*.txt"), ("所有文件", "*.*")],
+            initialfile=f"{title}.txt"
+        )
+        
+        if file_path:
+            try:
+                with open(file_path, 'w', encoding='utf-8') as f:
+                    f.write(content)
+                messagebox.showinfo("导出成功", f"文章已导出到：\n{file_path}")
+            except Exception as e:
+                messagebox.showerror("导出错误", f"导出失败：\n{str(e)}")
+    
+    def on_type_change(self):
+        """文章类型改变"""
+        self.update_article_list()
+    
+    def on_article_select(self, choice):
+        """选择文章"""
+        if not choice:
+            return
+        
+        article_type = self.article_type.get()
+        articles = self.data.get(article_type, [])
+        
+        for article in articles:
+            if article.get('title') == choice:
+                self.load_article_data(article)
+                break
+    
     def show_file_manager(self):
         """显示文件管理器"""
         if not self.is_connected:
@@ -779,17 +1479,14 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 文件管理器容器
         file_manager_container = ctk.CTkFrame(self.main_container, corner_radius=0)
-        file_manager_container.grid(row=0, column=0, sticky="nsew", padx=0, pady=0)
-        file_manager_container.grid_columnconfigure(0, weight=1)
-        file_manager_container.grid_rowconfigure(1, weight=1)
+        file_manager_container.pack(fill="both", expand=True, padx=0, pady=0)
         
         # 顶部工具栏
         toolbar = ctk.CTkFrame(file_manager_container, height=60)
-        toolbar.grid(row=0, column=0, sticky="ew", padx=20, pady=10)
-        toolbar.grid_columnconfigure(1, weight=1)
+        toolbar.pack(fill="x", padx=20, pady=10)
         
         # 当前路径显示
-        ctk.CTkLabel(toolbar, text="当前路径:").grid(row=0, column=0, padx=(0, 10), pady=10, sticky="w")
+        ctk.CTkLabel(toolbar, text="当前路径:").pack(side="left", padx=(0, 10), pady=10)
         
         self.current_path_label = ctk.CTkLabel(
             toolbar,
@@ -797,11 +1494,11 @@ class CompleteWebsiteManager(ctk.CTk):
             font=ctk.CTkFont(size=12),
             text_color="gray"
         )
-        self.current_path_label.grid(row=0, column=1, padx=(0, 10), pady=10, sticky="w")
+        self.current_path_label.pack(side="left", padx=(0, 10), pady=10)
         
         # 操作按钮
         op_frame = ctk.CTkFrame(toolbar, fg_color="transparent")
-        op_frame.grid(row=0, column=2, padx=10, pady=10)
+        op_frame.pack(side="right", padx=10, pady=10)
         
         ctk.CTkButton(
             op_frame,
@@ -837,28 +1534,21 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 主内容区域
         main_content = ctk.CTkFrame(file_manager_container)
-        main_content.grid(row=1, column=0, sticky="nsew", padx=20, pady=(0, 20))
-        main_content.grid_columnconfigure(0, weight=3)
-        main_content.grid_columnconfigure(1, weight=2)
-        main_content.grid_rowconfigure(0, weight=1)
+        main_content.pack(fill="both", expand=True, padx=20, pady=(0, 20))
         
         # 左侧文件列表
         left_frame = ctk.CTkFrame(main_content)
-        left_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
-        left_frame.grid_columnconfigure(0, weight=1)
-        left_frame.grid_rowconfigure(0, weight=1)
+        left_frame.pack(side="left", fill="both", expand=True, padx=(0, 5))
         
         ctk.CTkLabel(
             left_frame,
             text="文件列表",
             font=ctk.CTkFont(size=16, weight="bold")
-        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
+        ).pack(padx=20, pady=(20, 10), anchor="w")
         
         # 创建Treeview
         tree_frame = ctk.CTkFrame(left_frame)
-        tree_frame.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="nsew")
-        tree_frame.grid_columnconfigure(0, weight=1)
-        tree_frame.grid_rowconfigure(0, weight=1)
+        tree_frame.pack(padx=20, pady=(0, 20), fill="both", expand=True)
         
         # Treeview
         self.file_tree = ttk.Treeview(
@@ -884,15 +1574,15 @@ class CompleteWebsiteManager(ctk.CTk):
         tree_scroll = ttk.Scrollbar(tree_frame, orient="vertical", command=self.file_tree.yview)
         self.file_tree.configure(yscrollcommand=tree_scroll.set)
         
-        self.file_tree.grid(row=0, column=0, sticky="nsew")
-        tree_scroll.grid(row=0, column=1, sticky="ns")
+        self.file_tree.pack(side="left", fill="both", expand=True)
+        tree_scroll.pack(side="right", fill="y")
         
         # 绑定双击事件
         self.file_tree.bind('<Double-Button-1>', self.on_file_tree_double_click)
         
         # 文件操作按钮
         file_buttons_frame = ctk.CTkFrame(left_frame, fg_color="transparent")
-        file_buttons_frame.grid(row=2, column=0, padx=20, pady=(0, 10))
+        file_buttons_frame.pack(padx=20, pady=(0, 10))
         
         buttons = [
             ("📥 下载", self.download_selected, "#28a745"),
@@ -913,20 +1603,17 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 右侧信息面板
         right_frame = ctk.CTkFrame(main_content)
-        right_frame.grid(row=0, column=1, sticky="nsew", padx=(5, 0))
-        right_frame.grid_columnconfigure(0, weight=1)
-        right_frame.grid_rowconfigure(1, weight=1)
+        right_frame.pack(side="right", fill="both", padx=(5, 0), expand=False, width=350)
         
         ctk.CTkLabel(
             right_frame,
             text="文件信息",
             font=ctk.CTkFont(size=16, weight="bold")
-        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
+        ).pack(padx=20, pady=(20, 10), anchor="w")
         
         # 文件信息显示
         info_frame = ctk.CTkFrame(right_frame)
-        info_frame.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="nsew")
-        info_frame.grid_columnconfigure(1, weight=1)
+        info_frame.pack(padx=20, pady=(0, 20), fill="both", expand=True)
         
         self.file_info_labels = {}
         info_items = [
@@ -958,12 +1645,10 @@ class CompleteWebsiteManager(ctk.CTk):
             right_frame,
             text="预览",
             font=ctk.CTkFont(size=16, weight="bold")
-        ).grid(row=2, column=0, padx=20, pady=(10, 5), sticky="w")
+        ).pack(padx=20, pady=(10, 5), anchor="w")
         
         preview_frame = ctk.CTkFrame(right_frame)
-        preview_frame.grid(row=3, column=0, padx=20, pady=(0, 20), sticky="nsew")
-        preview_frame.grid_columnconfigure(0, weight=1)
-        preview_frame.grid_rowconfigure(0, weight=1)
+        preview_frame.pack(padx=20, pady=(0, 20), fill="both", expand=True)
         
         self.preview_text = scrolledtext.ScrolledText(
             preview_frame,
@@ -971,9 +1656,9 @@ class CompleteWebsiteManager(ctk.CTk):
             font=('Microsoft YaHei', 10),
             bg=ctk.ThemeManager.theme["CTkFrame"]["fg_color"][1],
             fg=ctk.ThemeManager.theme["CTkLabel"]["text_color"][1],
-            height=15
+            height=10
         )
-        self.preview_text.grid(row=0, column=0, padx=5, pady=5, sticky="nsew")
+        self.preview_text.pack(padx=5, pady=5, fill="both", expand=True)
         self.preview_text.configure(state="disabled")
         
         # 初始加载文件列表
@@ -1494,719 +2179,38 @@ class CompleteWebsiteManager(ctk.CTk):
             self.clipboard_append(path)
             self.sidebar_status.configure(text="路径已复制到剪贴板")
     
-    # 以下为已有的其他方法，保持不变
-    def show_editor(self):
-        """显示文章编辑器"""
-        if not self.is_connected:
-            messagebox.showwarning("未连接", "请先连接到服务器")
-            self.show_connection()
-            return
-        
-        self.clear_main_container()
-        
-        # 编辑器容器
-        editor_container = ctk.CTkFrame(self.main_container, corner_radius=0)
-        editor_container.grid(row=0, column=0, sticky="nsew", padx=0, pady=0)
-        editor_container.grid_columnconfigure(0, weight=1)
-        editor_container.grid_rowconfigure(1, weight=1)
-        
-        # 顶部工具栏
-        toolbar = ctk.CTkFrame(editor_container, height=60)
-        toolbar.grid(row=0, column=0, sticky="ew", padx=20, pady=10)
-        toolbar.grid_columnconfigure(1, weight=1)
-        
-        # 路径显示
-        ctk.CTkLabel(toolbar, text="路径:").grid(row=0, column=0, padx=(0, 10), pady=10, sticky="w")
-        
-        path_label = ctk.CTkLabel(
-            toolbar,
-            text=self.remote_root_path,
-            font=ctk.CTkFont(size=12),
-            text_color="gray"
-        )
-        path_label.grid(row=0, column=1, padx=(0, 10), pady=10, sticky="w")
-        
-        # 同步按钮
-        sync_frame = ctk.CTkFrame(toolbar, fg_color="transparent")
-        sync_frame.grid(row=0, column=2, padx=10, pady=10)
-        
-        self.sync_status = ctk.CTkLabel(
-            sync_frame,
-            text="就绪",
-            font=ctk.CTkFont(size=12),
-            text_color="gray"
-        )
-        self.sync_status.pack(side="left", padx=(0, 10))
-        
-        ctk.CTkButton(
-            sync_frame,
-            text="🔄 同步",
-            width=80,
-            height=30,
-            command=self.sync_data
-        ).pack(side="left")
-        
-        # 主编辑区域
-        main_editor = ctk.CTkFrame(editor_container)
-        main_editor.grid(row=1, column=0, sticky="nsew", padx=20, pady=(0, 20))
-        main_editor.grid_columnconfigure(0, weight=1)
-        main_editor.grid_rowconfigure(1, weight=1)
-        
-        # 文章类型和选择
-        type_frame = ctk.CTkFrame(main_editor)
-        type_frame.grid(row=0, column=0, sticky="ew", pady=(0, 10))
-        
-        ctk.CTkLabel(type_frame, text="文章类型:").pack(side="left", padx=20, pady=10)
-        
-        self.article_type = ctk.StringVar(value="decisions")
-        ctk.CTkRadioButton(
-            type_frame,
-            text="公会决策",
-            variable=self.article_type,
-            value="decisions",
-            command=self.on_type_change
-        ).pack(side="left", padx=5, pady=10)
-        
-        ctk.CTkRadioButton(
-            type_frame,
-            text="玄剑周报",
-            variable=self.article_type,
-            value="weekly",
-            command=self.on_type_change
-        ).pack(side="left", padx=5, pady=10)
-        
-        # 文章选择
-        select_frame = ctk.CTkFrame(type_frame, fg_color="transparent")
-        select_frame.pack(side="right", padx=20, pady=10)
-        
-        ctk.CTkLabel(select_frame, text="选择文章:").pack(side="left", padx=(0, 5))
-        
-        self.article_var = ctk.StringVar()
-        self.article_combo = ctk.CTkComboBox(
-            select_frame,
-            variable=self.article_var,
-            state="readonly",
-            width=250,
-            command=self.on_article_select
-        )
-        self.article_combo.pack(side="left", padx=(0, 5))
-        
-        ctk.CTkButton(
-            select_frame,
-            text="📝 新建",
-            width=60,
-            command=self.new_article
-        ).pack(side="left")
-        
-        # 编辑区域
-        edit_area = ctk.CTkFrame(main_editor)
-        edit_area.grid(row=1, column=0, sticky="nsew", pady=(0, 10))
-        edit_area.grid_columnconfigure(1, weight=1)
-        edit_area.grid_rowconfigure(0, weight=1)
-        
-        # 左侧：内容编辑
-        left_frame = ctk.CTkFrame(edit_area)
-        left_frame.grid(row=0, column=0, sticky="nsew", padx=(0, 5))
-        left_frame.grid_columnconfigure(0, weight=1)
-        left_frame.grid_rowconfigure(1, weight=1)
-        
-        ctk.CTkLabel(
-            left_frame,
-            text="文章内容",
-            font=ctk.CTkFont(size=16, weight="bold")
-        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
-        
-        self.content_text = scrolledtext.ScrolledText(
-            left_frame,
-            wrap=tk.WORD,
-            font=('Microsoft YaHei', 12),
-            bg=ctk.ThemeManager.theme["CTkFrame"]["fg_color"][1],
-            fg=ctk.ThemeManager.theme["CTkLabel"]["text_color"][1],
-            height=25
-        )
-        self.content_text.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="nsew")
-        self.content_text.bind('<KeyRelease>', self.update_word_count)
-        
-        # 右侧：文章信息
-        right_frame = ctk.CTkFrame(edit_area)
-        right_frame.grid(row=0, column=1, sticky="nsew", padx=(5, 0))
-        right_frame.grid_columnconfigure(0, weight=1)
-        
-        ctk.CTkLabel(
-            right_frame,
-            text="文章信息",
-            font=ctk.CTkFont(size=16, weight="bold")
-        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
-        
-        # 文章信息表单
-        info_frame = ctk.CTkFrame(right_frame, fg_color="transparent")
-        info_frame.grid(row=1, column=0, padx=20, pady=10, sticky="nsew")
-        
-        # 标题
-        ctk.CTkLabel(info_frame, text="标题:").grid(row=0, column=0, sticky="w", pady=5)
-        self.title_entry = ctk.CTkEntry(info_frame)
-        self.title_entry.grid(row=0, column=1, padx=(10, 0), pady=5, sticky="ew")
-        
-        # 日期
-        ctk.CTkLabel(info_frame, text="日期:").grid(row=1, column=0, sticky="w", pady=5)
-        self.date_entry = ctk.CTkEntry(info_frame, width=120)
-        self.date_entry.grid(row=1, column=1, padx=(10, 0), pady=5, sticky="w")
-        self.date_entry.insert(0, datetime.now().strftime("%Y-%m-%d"))
-        
-        # 发布机构
-        ctk.CTkLabel(info_frame, text="发布机构:").grid(row=2, column=0, sticky="w", pady=5)
-        self.publisher_entry = ctk.CTkEntry(info_frame)
-        self.publisher_entry.grid(row=2, column=1, padx=(10, 0), pady=5, sticky="ew")
-        self.publisher_entry.insert(0, "玄剑公会高层管理组")
-        
-        # 标签
-        ctk.CTkLabel(info_frame, text="标签:").grid(row=3, column=0, sticky="w", pady=5)
-        self.tags_entry = ctk.CTkEntry(info_frame)
-        self.tags_entry.grid(row=3, column=1, padx=(10, 0), pady=5, sticky="ew")
-        
-        # 图片
-        ctk.CTkLabel(info_frame, text="图片:").grid(row=4, column=0, sticky="w", pady=5)
-        self.images_entry = ctk.CTkEntry(info_frame)
-        self.images_entry.grid(row=4, column=1, padx=(10, 0), pady=5, sticky="ew")
-        
-        # 文章状态
-        ctk.CTkLabel(info_frame, text="文章ID:").grid(row=5, column=0, sticky="w", pady=5)
-        self.article_id_label = ctk.CTkLabel(
-            info_frame,
-            text="0",
-            text_color="gray"
-        )
-        self.article_id_label.grid(row=5, column=1, padx=(10, 0), pady=5, sticky="w")
-        
-        # 字数统计
-        ctk.CTkLabel(info_frame, text="字数:").grid(row=6, column=0, sticky="w", pady=5)
-        self.word_count_label = ctk.CTkLabel(
-            info_frame,
-            text="0 字符",
-            text_color="gray"
-        )
-        self.word_count_label.grid(row=6, column=1, padx=(10, 0), pady=5, sticky="w")
-        
-        # 底部按钮
-        button_frame = ctk.CTkFrame(editor_container)
-        button_frame.grid(row=2, column=0, sticky="ew", padx=20, pady=(0, 10))
-        
-        buttons = [
-            ("💾 保存", self.save_article, "#28a745"),
-            ("📤 上传", self.upload_article, "#007bff"),
-            ("🗑️ 删除", self.delete_article, "#dc3545"),
-            ("👁️ 预览", self.preview_article, "#17a2b8"),
-            ("🔄 重置", self.reset_article, "#6c757d"),
-            ("📋 导出", self.export_article, "#ffc107")
-        ]
-        
-        for i, (text, command, color) in enumerate(buttons):
-            btn = ctk.CTkButton(
-                button_frame,
-                text=text,
-                height=40,
-                fg_color=color,
-                hover_color=self._darken_color(color),
-                command=command
-            )
-            btn.grid(row=0, column=i, padx=5, pady=10)
-    
-    def _darken_color(self, color):
-        """颜色变暗"""
-        # 简单的颜色变暗逻辑
-        return color
-    
-    def sync_data(self):
-        """同步数据"""
-        if not self.is_connected:
-            messagebox.showwarning("未连接", "请先连接到服务器")
-            return
-        
-        self.sync_status.configure(text="同步中...")
-        
-        threading.Thread(target=self._sync_thread, daemon=True).start()
-    
-    def _sync_thread(self):
-        """同步线程"""
-        try:
-            # 同步JSON文件
-            json_path = f"{self.remote_root_path}/data/posts.json"
-            
-            try:
-                # 读取远程JSON
-                with self.sftp.open(json_path, 'r') as f:
-                    json_data = f.read().decode('utf-8')
-                    self.data = json.loads(json_data)
-                
-                # 更新文章列表
-                self.after(0, self.update_article_list)
-                self.after(0, self._on_sync_success)
-                
-            except FileNotFoundError:
-                self.after(0, self._on_sync_no_json)
-                
-        except Exception as e:
-            self.after(0, self._on_sync_error, str(e))
-    
-    def _on_sync_success(self):
-        """同步成功"""
-        self.sync_status.configure(text=f"已同步 {datetime.now().strftime('%H:%M:%S')}")
-        self.sidebar_status.configure(text="数据已同步")
-        self.last_sync_time = datetime.now()
-        
-        messagebox.showinfo("同步成功", "数据已从服务器同步")
-    
-    def _on_sync_no_json(self):
-        """没有JSON文件"""
-        self.sync_status.configure(text="无配置文件")
-        self.data = {"decisions": [], "weekly": []}
-        self.update_article_list()
-        messagebox.showinfo("提示", "未找到配置文件，已创建新文件")
-    
-    def _on_sync_error(self, error_msg):
-        """同步错误"""
-        self.sync_status.configure(text="同步失败")
-        messagebox.showerror("同步错误", f"同步失败：\n{error_msg}")
-    
-    def update_article_list(self):
-        """更新文章列表"""
-        article_type = self.article_type.get()
-        articles = self.data.get(article_type, [])
-        
-        titles = [article.get('title', '无标题') for article in articles]
-        self.article_combo.configure(values=titles)
-        
-        if titles:
-            self.article_combo.set(titles[0])
-            self.load_article_data(articles[0])
-        else:
-            self.clear_article_form()
-    
-    def load_article_data(self, article):
-        """加载文章数据"""
-        self.clear_article_form()
-        
-        self.title_entry.insert(0, article.get('title', ''))
-        self.date_entry.delete(0, tk.END)
-        self.date_entry.insert(0, article.get('date', datetime.now().strftime("%Y-%m-%d")))
-        self.publisher_entry.delete(0, tk.END)
-        self.publisher_entry.insert(0, article.get('publisher', ''))
-        
-        tags = article.get('tags', [])
-        if isinstance(tags, list):
-            self.tags_entry.insert(0, ', '.join(tags))
-        
-        images = article.get('images', [])
-        if isinstance(images, list):
-            self.images_entry.insert(0, ', '.join(images))
-        
-        # 获取内容
-        content_file = article.get('contentFile', '')
-        if content_file and self.is_connected:
-            try:
-                remote_path = f"{self.remote_root_path}/{content_file}"
-                with self.sftp.open(remote_path, 'r') as f:
-                    content = f.read().decode('utf-8')
-                    self.content_text.delete(1.0, tk.END)
-                    self.content_text.insert(1.0, content)
-                    self.current_article_content = content
-            except:
-                self.content_text.delete(1.0, tk.END)
-                self.content_text.insert(1.0, "[无法读取内容文件]")
-        
-        self.current_article_id = article.get('id', 0)
-        self.article_id_label.configure(text=str(self.current_article_id))
-        self.update_word_count()
-    
-    def clear_article_form(self):
-        """清空文章表单"""
-        self.title_entry.delete(0, tk.END)
-        self.date_entry.delete(0, tk.END)
-        self.date_entry.insert(0, datetime.now().strftime("%Y-%m-%d"))
-        self.publisher_entry.delete(0, tk.END)
-        self.publisher_entry.insert(0, "玄剑公会高层管理组")
-        self.tags_entry.delete(0, tk.END)
-        self.images_entry.delete(0, tk.END)
-        self.content_text.delete(1.0, tk.END)
-        self.current_article_id = 0
-        self.current_article_content = ""
-        self.article_id_label.configure(text="0")
-        self.update_word_count()
-    
-    def update_word_count(self, event=None):
-        """更新字数统计"""
-        content = self.content_text.get(1.0, tk.END).strip()
-        char_count = len(content)
-        word_count = len(content.split())
-        self.word_count_label.configure(text=f"{char_count} 字符, {word_count} 词")
-    
-    def new_article(self):
-        """新建文章"""
-        if self.content_text.get(1.0, tk.END).strip():
-            response = messagebox.askyesnocancel("新建文章", "当前文章有未保存的更改，是否保存？")
-            if response is None:
-                return
-            elif response:
-                self.save_article()
-        
-        self.clear_article_form()
-        self.article_combo.set("")
-        
-        # 生成新ID
-        article_type = self.article_type.get()
-        articles = self.data.get(article_type, [])
-        
-        if articles:
-            max_id = max(article.get('id', 0) for article in articles)
-            self.current_article_id = max_id + 1
-        else:
-            self.current_article_id = 1
-        
-        self.article_id_label.configure(text=str(self.current_article_id))
-        self.sidebar_status.configure(text=f"新建文章 ID: {self.current_article_id}")
-    
-    def save_article(self):
-        """保存文章"""
-        # 验证输入
-        title = self.title_entry.get().strip()
-        date = self.date_entry.get().strip()
-        publisher = self.publisher_entry.get().strip()
-        content = self.content_text.get(1.0, tk.END).strip()
-        
-        if not all([title, date, publisher, content]):
-            messagebox.showwarning("输入错误", "请填写所有必填字段")
-            return False
-        
-        # 处理标签和图片
-        tags_str = self.tags_entry.get().strip()
-        tags = [tag.strip() for tag in tags_str.split(',') if tag.strip()] if tags_str else []
-        
-        images_str = self.images_entry.get().strip()
-        images = [img.strip() for img in images_str.split(',') if img.strip()] if images_str else []
-        
-        article_type = self.article_type.get()
-        
-        # 生成内容文件名
-        safe_title = ''.join(c for c in title if c.isalnum() or c in (' ', '-', '_')).strip()
-        safe_title = safe_title.replace(' ', '_')[:50]
-        date_str = date.replace('-', '')
-        filename = f"{date_str}_{safe_title}.txt"
-        content_file = f"data/{article_type}/{filename}"
-        
-        # 创建文章数据
-        article_data = {
-            "id": self.current_article_id,
-            "title": title,
-            "date": date,
-            "publisher": publisher,
-            "tags": tags,
-            "images": images,
-            "contentFile": content_file,
-            "content": content  # 临时保存内容
-        }
-        
-        # 保存到数据
-        articles = self.data.get(article_type, [])
-        
-        # 查找是否已存在
-        existing_index = -1
-        for i, article in enumerate(articles):
-            if article.get('id') == self.current_article_id:
-                existing_index = i
-                break
-        
-        if existing_index >= 0:
-            articles[existing_index] = article_data
-        else:
-            articles.append(article_data)
-        
-        self.data[article_type] = articles
-        
-        # 更新文章列表
-        self.update_article_list()
-        
-        # 缓存内容
-        self.current_article_content = content
-        
-        messagebox.showinfo("保存成功", "文章已保存到本地缓存")
-        return True
-    
-    def upload_article(self):
-        """上传文章"""
-        if not self.is_connected:
-            messagebox.showwarning("未连接", "请先连接到服务器")
-            return
-        
-        # 先保存
-        if not self.save_article():
-            return
-        
-        threading.Thread(target=self._upload_thread, daemon=True).start()
-    
-    def _upload_thread(self):
-        """上传线程"""
-        try:
-            article_type = self.article_type.get()
-            articles = self.data.get(article_type, [])
-            article_data = None
-            
-            # 查找当前文章
-            for article in articles:
-                if article.get('id') == self.current_article_id:
-                    article_data = article
-                    break
-            
-            if not article_data:
-                self.after(0, lambda: messagebox.showerror("错误", "未找到文章数据"))
-                return
-            
-            # 上传内容文件
-            content = article_data.get('content', '')
-            content_file = article_data.get('contentFile', '')
-            
-            if content_file and content:
-                remote_path = f"{self.remote_root_path}/{content_file}"
-                
-                # 确保目录存在
-                remote_dir = os.path.dirname(remote_path)
-                try:
-                    self.sftp.stat(remote_dir)
-                except FileNotFoundError:
-                    parts = remote_dir.split('/')
-                    path = ''
-                    for part in parts:
-                        if part:
-                            path += '/' + part
-                            try:
-                                self.sftp.stat(path)
-                            except FileNotFoundError:
-                                self.sftp.mkdir(path)
-                
-                # 上传文件
-                with self.sftp.open(remote_path, 'w') as f:
-                    f.write(content.encode('utf-8'))
-            
-            # 上传JSON文件
-            json_path = f"{self.remote_root_path}/data/posts.json"
-            json_dir = os.path.dirname(json_path)
-            
-            try:
-                self.sftp.stat(json_dir)
-            except FileNotFoundError:
-                self.sftp.mkdir(json_dir)
-            
-            # 准备上传的数据（移除临时content字段）
-            upload_data = {}
-            for key, articles_list in self.data.items():
-                upload_data[key] = []
-                for article in articles_list:
-                    article_copy = article.copy()
-                    if 'content' in article_copy:
-                        del article_copy['content']
-                    upload_data[key].append(article_copy)
-            
-            # 上传JSON
-            with self.sftp.open(json_path, 'w') as f:
-                json_str = json.dumps(upload_data, ensure_ascii=False, indent=2)
-                f.write(json_str.encode('utf-8'))
-            
-            self.after(0, self._on_upload_success)
-            
-        except Exception as e:
-            self.after(0, self._on_upload_error, str(e))
-    
-    def _on_upload_success(self):
-        """上传成功"""
-        messagebox.showinfo("上传成功", "文章已上传到服务器")
-        self.sidebar_status.configure(text="文章已上传")
-        self.sync_status.configure(text=f"已上传 {datetime.now().strftime('%H:%M')}")
-    
-    def _on_upload_error(self, error_msg):
-        """上传错误"""
-        messagebox.showerror("上传错误", f"上传失败：\n{error_msg}")
-        self.sidebar_status.configure(text="上传失败")
-    
-    def delete_article(self):
-        """删除文章"""
-        if not self.current_article_id:
-            messagebox.showwarning("警告", "没有选中任何文章")
-            return
-        
-        response = messagebox.askyesno("确认删除", "确定要删除这篇文章吗？此操作不可撤销。")
-        if not response:
-            return
-        
-        article_type = self.article_type.get()
-        articles = self.data.get(article_type, [])
-        
-        new_articles = [article for article in articles if article.get('id') != self.current_article_id]
-        self.data[article_type] = new_articles
-        
-        self.clear_article_form()
-        self.update_article_list()
-        
-        messagebox.showinfo("删除成功", "文章已删除")
-    
-    def reset_article(self):
-        """重置文章"""
-        response = messagebox.askyesno("确认重置", "确定要重置当前文章吗？所有未保存的更改将丢失。")
-        if response:
-            article_type = self.article_type.get()
-            articles = self.data.get(article_type, [])
-            
-            for article in articles:
-                if article.get('id') == self.current_article_id:
-                    self.load_article_data(article)
-                    break
-    
-    def preview_article(self):
-        """预览文章"""
-        if not self.current_article_id:
-            messagebox.showwarning("警告", "没有选中任何文章")
-            return
-        
-        # 创建预览窗口
-        preview_window = ctk.CTkToplevel(self)
-        preview_window.title("文章预览")
-        preview_window.geometry("800x600")
-        
-        # 居中显示
-        preview_window.update_idletasks()
-        x = self.winfo_x() + (self.winfo_width() - 800) // 2
-        y = self.winfo_y() + (self.winfo_height() - 600) // 2
-        preview_window.geometry(f"+{x}+{y}")
-        
-        # 预览内容
-        preview_frame = ctk.CTkFrame(preview_window)
-        preview_frame.pack(fill="both", expand=True, padx=10, pady=10)
-        
-        title = self.title_entry.get().strip()
-        date = self.date_entry.get().strip()
-        publisher = self.publisher_entry.get().strip()
-        content = self.content_text.get(1.0, tk.END).strip()
-        
-        # 预览标题
-        ctk.CTkLabel(
-            preview_frame,
-            text=title,
-            font=ctk.CTkFont(size=24, weight="bold"),
-            wraplength=750
-        ).pack(padx=20, pady=(20, 10), anchor="w")
-        
-        # 预览信息
-        info_frame = ctk.CTkFrame(preview_frame, fg_color="transparent")
-        info_frame.pack(padx=20, pady=(0, 20), fill="x")
-        
-        ctk.CTkLabel(
-            info_frame,
-            text=f"发布日期：{date}",
-            font=ctk.CTkFont(size=12),
-            text_color="gray"
-        ).pack(side="left", padx=(0, 20))
-        
-        ctk.CTkLabel(
-            info_frame,
-            text=f"发布机构：{publisher}",
-            font=ctk.CTkFont(size=12),
-            text_color="gray"
-        ).pack(side="left")
-        
-        # 预览内容
-        content_frame = ctk.CTkFrame(preview_frame)
-        content_frame.pack(fill="both", expand=True, padx=20, pady=(0, 20))
-        
-        preview_text = scrolledtext.ScrolledText(
-            content_frame,
-            wrap=tk.WORD,
-            font=('Microsoft YaHei', 12),
-            bg="white",
-            fg="black",
-            borderwidth=0,
-            highlightthickness=0
-        )
-        preview_text.pack(fill="both", expand=True, padx=5, pady=5)
-        preview_text.insert(1.0, content)
-        preview_text.configure(state="disabled")
-    
-    def export_article(self):
-        """导出文章"""
-        if not self.current_article_id:
-            messagebox.showwarning("警告", "没有选中任何文章")
-            return
-        
-        content = self.content_text.get(1.0, tk.END).strip()
-        title = self.title_entry.get().strip()
-        
-        if not content or not title:
-            messagebox.showwarning("警告", "文章内容或标题为空")
-            return
-        
-        file_path = filedialog.asksaveasfilename(
-            title="导出文章",
-            defaultextension=".txt",
-            filetypes=[("文本文件", "*.txt"), ("所有文件", "*.*")],
-            initialfile=f"{title}.txt"
-        )
-        
-        if file_path:
-            try:
-                with open(file_path, 'w', encoding='utf-8') as f:
-                    f.write(content)
-                messagebox.showinfo("导出成功", f"文章已导出到：\n{file_path}")
-            except Exception as e:
-                messagebox.showerror("导出错误", f"导出失败：\n{str(e)}")
-    
-    def on_type_change(self):
-        """文章类型改变"""
-        self.update_article_list()
-    
-    def on_article_select(self, choice):
-        """选择文章"""
-        if not choice:
-            return
-        
-        article_type = self.article_type.get()
-        articles = self.data.get(article_type, [])
-        
-        for article in articles:
-            if article.get('title') == choice:
-                self.load_article_data(article)
-                break
-    
     def show_analytics(self):
         """显示网站分析"""
         self.clear_main_container()
         
         # 分析容器
         analytics_container = ctk.CTkFrame(self.main_container)
-        analytics_container.grid(row=0, column=0, sticky="nsew", padx=20, pady=20)
-        analytics_container.grid_columnconfigure(0, weight=1)
+        analytics_container.pack(fill="both", expand=True, padx=20, pady=20)
         
         # 标题
         ctk.CTkLabel(
             analytics_container,
             text="📊 网站分析",
             font=ctk.CTkFont(size=28, weight="bold")
-        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
+        ).pack(padx=20, pady=(20, 10), anchor="w")
         
         # 统计卡片
         stats_frame = ctk.CTkFrame(analytics_container)
-        stats_frame.grid(row=1, column=0, sticky="ew", padx=20, pady=10)
-        stats_frame.grid_columnconfigure(0, weight=1)
+        stats_frame.pack(fill="x", padx=20, pady=10)
         
         # 文章统计
         ctk.CTkLabel(
             stats_frame,
             text="📈 文章统计",
             font=ctk.CTkFont(size=20, weight="bold")
-        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
+        ).pack(padx=20, pady=(20, 10), anchor="w")
         
         decisions_count = len(self.data.get('decisions', []))
         weekly_count = len(self.data.get('weekly', []))
         total_count = decisions_count + weekly_count
         
         stats_grid = ctk.CTkFrame(stats_frame, fg_color="transparent")
-        stats_grid.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="ew")
+        stats_grid.pack(padx=20, pady=(0, 20))
         
         stats_data = [
             ("📋 总文章数", str(total_count), "#007bff"),
@@ -2217,7 +2221,10 @@ class CompleteWebsiteManager(ctk.CTk):
         
         for i, (title, value, color) in enumerate(stats_data):
             stat_card = ctk.CTkFrame(stats_grid, fg_color=color, corner_radius=10)
-            stat_card.grid(row=i//2, column=i%2, padx=5, pady=5, sticky="nsew")
+            if i < 2:
+                stat_card.grid(row=0, column=i, padx=5, pady=5, sticky="nsew")
+            else:
+                stat_card.grid(row=1, column=i-2, padx=5, pady=5, sticky="nsew")
             
             ctk.CTkLabel(
                 stat_card,
@@ -2233,15 +2240,19 @@ class CompleteWebsiteManager(ctk.CTk):
                 text_color="white"
             ).pack(padx=15, pady=(0, 15))
         
+        # 配置网格列权重
+        for i in range(2):
+            stats_grid.grid_columnconfigure(i, weight=1)
+        
         # 最近文章
         recent_frame = ctk.CTkFrame(analytics_container)
-        recent_frame.grid(row=2, column=0, sticky="ew", padx=20, pady=10)
+        recent_frame.pack(fill="x", padx=20, pady=10)
         
         ctk.CTkLabel(
             recent_frame,
             text="📰 最近文章",
             font=ctk.CTkFont(size=20, weight="bold")
-        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
+        ).pack(padx=20, pady=(20, 10), anchor="w")
         
         # 获取最近5篇文章
         all_articles = []
@@ -2256,12 +2267,11 @@ class CompleteWebsiteManager(ctk.CTk):
         recent_articles = all_articles[:5]
         
         recent_list = ctk.CTkFrame(recent_frame, fg_color="transparent")
-        recent_list.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="ew")
+        recent_list.pack(padx=20, pady=(0, 20))
         
         for i, article in enumerate(recent_articles):
             article_frame = ctk.CTkFrame(recent_list, height=50)
-            article_frame.grid(row=i, column=0, sticky="ew", pady=2)
-            article_frame.grid_columnconfigure(1, weight=1)
+            article_frame.pack(fill="x", pady=2)
             
             # 文章类型标签
             type_color = "#28a745" if article['type'] == "决策" else "#17a2b8"
@@ -2274,7 +2284,7 @@ class CompleteWebsiteManager(ctk.CTk):
                 corner_radius=5,
                 width=40
             )
-            type_label.grid(row=0, column=0, padx=(10, 5), pady=5, sticky="w")
+            type_label.pack(side="left", padx=(10, 5), pady=5)
             
             # 文章标题
             title_label = ctk.CTkLabel(
@@ -2283,7 +2293,7 @@ class CompleteWebsiteManager(ctk.CTk):
                 font=ctk.CTkFont(size=12),
                 anchor="w"
             )
-            title_label.grid(row=0, column=1, padx=5, pady=5, sticky="w")
+            title_label.pack(side="left", padx=5, pady=5, fill="x", expand=True)
             
             # 文章日期
             date_label = ctk.CTkLabel(
@@ -2292,11 +2302,11 @@ class CompleteWebsiteManager(ctk.CTk):
                 font=ctk.CTkFont(size=10),
                 text_color="gray"
             )
-            date_label.grid(row=0, column=2, padx=(0, 10), pady=5, sticky="e")
+            date_label.pack(side="right", padx=(0, 10), pady=5)
         
         # 操作按钮
         button_frame = ctk.CTkFrame(analytics_container, fg_color="transparent")
-        button_frame.grid(row=3, column=0, padx=20, pady=20)
+        button_frame.pack(padx=20, pady=20)
         
         ctk.CTkButton(
             button_frame,
@@ -2322,29 +2332,28 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 设置容器
         settings_container = ctk.CTkFrame(self.main_container)
-        settings_container.grid(row=0, column=0, sticky="nsew", padx=20, pady=20)
-        settings_container.grid_columnconfigure(0, weight=1)
+        settings_container.pack(fill="both", expand=True, padx=20, pady=20)
         
         # 标题
         ctk.CTkLabel(
             settings_container,
             text="⚙️ 系统设置",
             font=ctk.CTkFont(size=28, weight="bold")
-        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
+        ).pack(padx=20, pady=(20, 10), anchor="w")
         
         # 外观设置
         appearance_frame = ctk.CTkFrame(settings_container)
-        appearance_frame.grid(row=1, column=0, sticky="ew", padx=20, pady=10)
+        appearance_frame.pack(fill="x", padx=20, pady=10)
         
         ctk.CTkLabel(
             appearance_frame,
             text="🎨 外观设置",
             font=ctk.CTkFont(size=20, weight="bold")
-        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
+        ).pack(padx=20, pady=(20, 10), anchor="w")
         
         # 主题选择
         theme_frame = ctk.CTkFrame(appearance_frame, fg_color="transparent")
-        theme_frame.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="w")
+        theme_frame.pack(padx=20, pady=(0, 20))
         
         ctk.CTkLabel(theme_frame, text="主题模式:").pack(side="left", padx=(0, 10))
         
@@ -2359,7 +2368,7 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 语言设置
         language_frame = ctk.CTkFrame(appearance_frame, fg_color="transparent")
-        language_frame.grid(row=2, column=0, padx=20, pady=(0, 20), sticky="w")
+        language_frame.pack(padx=20, pady=(0, 20))
         
         ctk.CTkLabel(language_frame, text="界面语言:").pack(side="left", padx=(0, 10))
         
@@ -2374,17 +2383,17 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 连接设置
         connection_frame = ctk.CTkFrame(settings_container)
-        connection_frame.grid(row=2, column=0, sticky="ew", padx=20, pady=10)
+        connection_frame.pack(fill="x", padx=20, pady=10)
         
         ctk.CTkLabel(
             connection_frame,
             text="🔗 连接设置",
             font=ctk.CTkFont(size=20, weight="bold")
-        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
+        ).pack(padx=20, pady=(20, 10), anchor="w")
         
         # 连接超时
         timeout_frame = ctk.CTkFrame(connection_frame, fg_color="transparent")
-        timeout_frame.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="w")
+        timeout_frame.pack(padx=20, pady=(0, 20))
         
         ctk.CTkLabel(timeout_frame, text="连接超时(秒):").pack(side="left", padx=(0, 10))
         
@@ -2394,7 +2403,7 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 自动同步
         auto_sync_frame = ctk.CTkFrame(connection_frame, fg_color="transparent")
-        auto_sync_frame.grid(row=2, column=0, padx=20, pady=(0, 20), sticky="w")
+        auto_sync_frame.pack(padx=20, pady=(0, 20))
         
         self.auto_sync_var = ctk.BooleanVar(value=True)
         auto_sync_check = ctk.CTkCheckBox(
@@ -2406,17 +2415,17 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 高级设置
         advanced_frame = ctk.CTkFrame(settings_container)
-        advanced_frame.grid(row=3, column=0, sticky="ew", padx=20, pady=10)
+        advanced_frame.pack(fill="x", padx=20, pady=10)
         
         ctk.CTkLabel(
             advanced_frame,
             text="⚡ 高级设置",
             font=ctk.CTkFont(size=20, weight="bold")
-        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
+        ).pack(padx=20, pady=(20, 10), anchor="w")
         
         # 缓存设置
         cache_frame = ctk.CTkFrame(advanced_frame, fg_color="transparent")
-        cache_frame.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="w")
+        cache_frame.pack(padx=20, pady=(0, 20))
         
         ctk.CTkButton(
             cache_frame,
@@ -2435,13 +2444,13 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 关于
         about_frame = ctk.CTkFrame(settings_container)
-        about_frame.grid(row=4, column=0, sticky="ew", padx=20, pady=10)
+        about_frame.pack(fill="x", padx=20, pady=10)
         
         ctk.CTkLabel(
             about_frame,
             text="ℹ️ 关于",
             font=ctk.CTkFont(size=20, weight="bold")
-        ).grid(row=0, column=0, padx=20, pady=(20, 10), sticky="w")
+        ).pack(padx=20, pady=(20, 10), anchor="w")
         
         about_text = """
         玄剑公会网站维护工具 v4.0
@@ -2466,7 +2475,7 @@ class CompleteWebsiteManager(ctk.CTk):
             font=ctk.CTkFont(size=12),
             justify="left"
         )
-        about_label.grid(row=1, column=0, padx=20, pady=(0, 20), sticky="w")
+        about_label.pack(padx=20, pady=(0, 20), anchor="w")
     
     def change_theme(self, choice):
         """更改主题"""
