@@ -1,352 +1,409 @@
-# Xuanjian Guild Remote Website Maintenance Tool v3.0
+<div align="center">
 
-## 📋 Project Overview
-The Xuanjian Guild Remote Website Maintenance Tool is a professional website content management and deployment tool, specifically designed for the Xuanjian Guild official website. This tool connects to remote servers via SSH/SFTP protocols, providing visual article editing, file management, website synchronization, and deployment functions.
+# ⚔️ Xuanjian Guild Website Maintenance Tool
 
-## ✨ Core Features
-### 🔌 Remote Connection Management
-- Support for SSH/SFTP protocols to connect to remote servers
-- Connection configuration saving and history tracking
-- Automatic website structure detection
-- Real-time connection status monitoring
+**Xuanjian Guild Website Maintenance Tool v4.0**
 
-### 📝 Intelligent Article Editor
-- Visual article editing interface (Decisions/Weekly Reports)
-- Real-time word count and format validation
-- Tag management and image preview
-- Local caching and auto-save functionality
+A powerful and beautifully designed remote website maintenance and management tool
 
-### 🔄 Intelligent Synchronization System
-- Bidirectional synchronization (Local ↔ Server)
-- Incremental updates, only transferring changed files
-- Automatic conflict detection and resolution
-- Real-time synchronization status display
+[![Version](https://img.shields.io/badge/version-4.0-blue.svg)](https://github.com/morzane123/xuanjian-website-tool)
+[![Python](https://img.shields.io/badge/python-3.7%2B-green.svg)](https://www.python.org/)
+[![License](https://img.shields.io/badge/license-CC--BY--SA--4.0-orange.svg)](LICENSE)
+[![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20Linux%20%7C%20macOS-lightgrey.svg)]()
 
-### 🚀 One-Click Deployment
-- Full site backup and restore
-- Batch file upload/download
-- Git integration (extensible)
-- Deployment history tracking
+</div>
 
-### 📊 Website Analysis Tools
-- Website structure visualization
-- File statistics and size analysis
-- Content quality checking
-- Performance monitoring
+---
 
-### 🛠️ Technology Stack
-- Frontend Interface: CustomTkinter (Modern UI Framework)
-- Remote Connection: Paramiko (SSH/SFTP Client)
-- Data Formats: JSON, TXT
-- Local Cache: Temporary file system
-- Development Language: Python 3.7+
-- Cross-platform: Windows, macOS, Linux
+## 📖 Project Overview
 
-### 📦 Installation Guide
-#### System Requirements
-- Python 3.7 or higher
-- At least 2GB available memory
-- 100MB available disk space
-- Network connection (for remote access)
+The Xuanjian Guild Website Maintenance Tool is a desktop application specifically designed for guild website management. It provides an intuitive graphical interface that allows non-technical users to easily manage website content on remote servers, including article editing, file management, data synchronization, and other functions.
 
-#### Installation Steps
-1. Clone or download the project
+### ✨ Core Features
 
+- 🚀 **Stable Connection** - Secure connection based on SSH/SFTP
+- 📝 **Article Management** - Supports guild decision and weekly report editing
+- 📁 **File Management** - Explorer-like operation experience
+- 🔄 **Version Control** - Git-style local/server version management
+- 📊 **Website Analytics** - Real-time statistics and analysis functions
+- 💾 **One-click Backup** - Quickly backup important data
+- 🎨 **Modern Interface** - Beautiful CustomTkinter interface
+- ⚡ **Quick Operations** - Sidebar quick access to frequently used functions
+
+---
+
+## 🎯 Feature Highlights
+
+### 1. Server Connection Management
+<div align="center">
+
+| Feature | Description |
+|------|------|
+| 🔌 **Quick Connect** | Supports saving connection configurations, one-click connection |
+| 📂 **Path Management** | Automatically records website root directory |
+| 🔄 **Connection Test** | Test server reachability before connecting |
+| 📜 **History Records** | Automatically saves the 10 most recent connection records |
+
+</div>
+
+### 2. Article Editor
+<div align="center">
+
+| Feature | Description |
+|------|------|
+| 📝 **Dual-mode Editing** | Supports Guild Decision and Xuanjian Weekly Report |
+| 🔄 **Version Control** | Local cache vs server version |
+| 📤 **One-click Upload** | Automatically sync to server |
+| 👁️ **Real-time Preview** | What-you-see-is-what-you-get preview function |
+| 📊 **Word Count** | Real-time display of characters and word count |
+| 🗑️ **Article Management** | Create, edit, delete, export |
+
+</div>
+
+### 3. File Manager
+<div align="center">
+
+| Feature | Description |
+|------|------|
+| 🗂️ **Tree View** | Clear file hierarchy display |
+| ⬅️➡️ **Navigation History** | Explorer-like forward/backward navigation |
+| 📁 **Directory Operations** | Create, delete, rename folders |
+| 📤 **File Transfer** | Upload, download, delete files |
+| 🔍 **Structure Detection** | Automatically scan website directory structure |
+| 📋 **Path Copy** | Quickly copy file paths |
+
+</div>
+
+### 4. Website Analytics
+<div align="center">
+
+| Feature | Description |
+|------|------|
+| 📈 **Data Statistics** | Article count, type distribution |
+| 📰 **Recent Articles** | Display the latest published articles |
+| 📅 **Timeline** | Article list sorted by date |
+| 📊 **Visualization** | Beautiful data card display |
+
+</div>
+
+---
+
+## 🛠️ Technology Stack
+
+<div align="center">
+
+| Technology | Purpose |
+|------|------|
+| ![Python](https://img.shields.io/badge/Python-3.7%2B-blue) | Core programming language |
+| ![CustomTkinter](https://img.shields.io/badge/CustomTkinter-5.0%2B-green) | Modern UI framework |
+| ![Paramiko](https://img.shields.io/badge/Paramiko-3.0%2B-orange) | SSH/SFTP client |
+| ![Tkinter](https://img.shields.io/badge/Tkinter-Python%20Built-in-yellow) | GUI basic framework |
+
+</div>
+
+---
+
+## 📦 Installation Instructions
+
+### System Requirements
+
+- **Operating System**: Windows 10/11, Linux, macOS
+- **Python Version**: 3.7 or higher
+- **Network**: Server requiring SSH access
+
+### Quick Install
+
+1. **Clone Repository**
 ```bash
-git clone https://github.com/xuanjian-guild/website-manager.git
-cd website-manager
+git clone https://github.com/morzane123/xuanjian-website-tool.git
+cd xuanjian-website-tool
 ```
 
-2. Install dependencies
-
+2. **Install Dependencies**
 ```bash
 pip install -r requirements.txt
 ```
 
-Or install manually:
-
+3. **Run Program**
 ```bash
-pip install customtkinter paramiko
+python xjwebtool.py
 ```
 
-3. Run the program
-
-```bash
-python main.py
-```
-
-4. Optional: Create desktop shortcut
-
-- **Windows**: Right-click program → Send to → Desktop (create shortcut)
-- **macOS**: Drag program to Dock
-- **Linux**: Create .desktop file
-
-#### Quick Start (Windows Users)
-For Windows users, we provide a pre-compiled executable:
-
-- Download "Xuanjian Guild Website Maintenance Tool.exe"
-- Double-click to run
-- No Python environment installation required
-
-### 🚀 Usage Guide
-#### First-time Use Process
-1. Connect to server
+### Dependency Packages
 
 ```
-Server Connection → Enter connection info → Test connection → Connection successful
+customtkinter>=5.0.0
+paramiko>=3.0.0
 ```
 
-2. Scan website structure
+---
+
+## 🚀 Usage Guide
+
+### Quick Start
+
+1. **Launch Program**
+   - Double-click to run `xjwebtool.py` or execute `python xjwebtool.py` in terminal
+
+2. **Connect to Server**
+   - Click "🔌 Server Connection" in sidebar
+   - Fill in server information (host, port, username, password)
+   - Click "🚀 Connect to Server"
+
+3. **Manage Articles**
+   - After successful connection, click "📝 Article Editor"
+   - Select article type (Guild Decision/Xuanjian Weekly Report)
+   - Edit article content and upload to server
+
+4. **File Management**
+   - Click "📁 File Manager" to browse server files
+   - Supports upload, download, delete, rename and other operations
+
+### Detailed Tutorial
+
+#### Article Editing Process
 
 ```
-Auto scan → Display website structure → Detect config files → Load data
+1. Connect to Server → 2. Select Article Type → 3. Create/Select Article
+   ↓
+4. Edit Content → 5. Save to Local → 6. Upload to Server
+   ↓
+7. Preview Confirmation → 8. Complete Publishing
 ```
 
-3. Start editing
+#### File Management Tips
 
+- **Navigation**: Use forward/backward buttons to quickly switch directories
+- **Upload**: Supports dragging files to window (to be implemented)
+- **Batch Operations**: Hold Ctrl to select multiple files
+- **Shortcuts**: F5 to refresh, Delete to delete selected items
+
+---
+
+## 📸 Interface Preview
+
+### Main Interface
 ```
-Select article type → Edit article → Save locally → Upload to server
-```
-
-#### Detailed Feature Instructions
-##### 1. Server Connection Management
-- **Host Address**: Server IP or domain name
-- **Port**: SSH port (default 22)
-- **Username**: Server login username
-- **Password**: Server login password
-- **Remote Path**: Website root directory (e.g., /var/www/html)
-
-##### 2. Article Editing
-- **Article Type**: Guild Decision / Xuanjian Weekly Report
-- **Title**: Required, supports Chinese characters
-- **Publish Date**: YYYY-MM-DD format
-- **Publisher**: Default "Xuanjian Guild Senior Management Group"
-- **Tags**: Comma-separated, for categorization and search
-- **Images**: Comma-separated image filenames
-- **Content**: Article body, supports multi-line text
-
-##### 3. File Management
-- **Local Cache**: Automatically created temporary workspace
-- **Remote Sync**: Bidirectional file synchronization
-- **Batch Operations**: Multi-file upload/download
-- **Conflict Resolution**: Manual version selection
-
-##### 4. Deployment Features
-- **One-Click Deployment**: Full site update to server
-- **Incremental Update**: Only update modified files
-- **Backup & Restore**: Complete website backup and restore
-- **Version Management**: Deployment history tracking
-
-### ⚙️ Configuration Files
-#### Connection Configuration File Example
-```json
-{
-  "host": "example.com",
-  "port": 22,
-  "username": "admin",
-  "password": "encrypted_password",
-  "remote_path": "/var/www/xuanjian",
-  "last_connected": "2024-01-20T10:30:00"
-}
+┌─────────────────────────────────────────────────────────────┐
+│  ⚔️ Xuanjian Guild - Website Maintenance Tool v4.0        │
+├──────────────┬──────────────────────────────────────────────┤
+│              │                                              │
+│  ❌ Not Connected                                          │
+│              │   Welcome to Xuanjian Guild Website         │
+│  🏠 Welcome  │   Maintenance Tool                          │
+│  🔌 Server   │                                              │
+│    Connection│   ✅ Stable SSH/SFTP Connection              │
+│  📝 Article  │   ✅ Article Editing and Content Management  │
+│    Editor    │   ✅ Git-style Version Control              │
+│  📁 File     │   ✅ File Management and Synchronization    │
+│    Manager   │   ✅ Website Structure Detection            │
+│  📊 Website  │   ✅ Real-time Synchronization and Upload   │
+│    Analytics │   ✅ Website Analytics and Statistics       │
+│  🔧 System   │   ✅ One-click Backup and Restore           │
+│    Settings  │                                              │
+│              │                    🚀 Quick Start           │
+│  Quick       │                                              │
+│  Operations  │                                              │
+│  🔄 Sync     │                                              │
+│  📤 Upload   │                                              │
+│  💾 Backup   │                                              │
+│              │                                              │
+│  Ready       │                                              │
+└──────────────┴──────────────────────────────────────────────┘
 ```
 
-#### Website Configuration File (posts.json)
-```json
-{
-  "decisions": [
-    {
-      "id": 1,
-      "title": "[Pinned] Xuanjian Guild Recent Tasks",
-      "date": "2025-11-16",
-      "publisher": "Xuanjian Guild Senior Management Group",
-      "contentFile": "data/decisions/20251116_recent_tasks.txt",
-      "images": [],
-      "tags": ["Important", "Tasks"]
-    }
-  ],
-  "weekly": []
-}
+### Article Editor
+<div align="center">
+
+```
+┌─────────────────────────────────────────────────────────────┐
+│  📝 Article Editor                          [Local Cache]  │
+├─────────────────────────────────────────────────────────────┤
+│  🟢 Synced                                   🔄 Pull from Server│
+├──────────────────────┬──────────────────────────────────────┤
+│  Article Type:       │  Article Information                 │
+│  ⚪ Guild Decision   │                                      │
+│  ⚪ Xuanjian Weekly  │  Title: _________________________   │
+│                      │  Date: _________________________    │
+│  Select Article:     │  Publisher: _____________________   │
+│  [Dropdown]          │  Tags: _________________________    │
+│  [📝 New]            │  Images: _________________________  │
+│                      │  Article ID: 0                       │
+│                      │  Word Count: 0 characters            │
+│                      │  Version Status: Synced              │
+│                      │                                      │
+│                      │                                      │
+│  Article Content     │                                      │
+│  [Text Edit Area]    │                                      │
+│                      │                                      │
+│                      │                                      │
+│                      │                                      │
+│                      │                                      │
+│                      │                                      │
+├──────────────────────┴──────────────────────────────────────┤
+│  💾 Save to Local  📤 Upload to Server  🗑️ Delete  👁️ Preview  🔄 Reset  │
+└─────────────────────────────────────────────────────────────┘
 ```
 
-### 🔧 Advanced Configuration
-#### Custom Themes
-The program supports dark/light theme switching:
+</div>
 
-- Click the theme button in the lower left corner
-- Select "System", "Dark", or "Light"
-- Set auto-save
+---
 
-#### Shortcut Keys
-- **Ctrl+S**: Save current article
-- **Ctrl+U**: Upload to server
-- **Ctrl+N**: New article
-- **Ctrl+F**: Search articles
-- **F5**: Refresh data
-- **Esc**: Back/Cancel
+## 🔧 Advanced Features
 
-#### Network Proxy Settings
-If you need to connect through a proxy:
+### Git-style Version Control
+
+This tool implements a version control system similar to Git:
+
+- **Local Cache**: All modifications are first saved locally
+- **Server Version**: The official version on the remote server
+- **Sync Status**: Real-time display of differences between local and server
+- **Conflict Handling**: Check for server updates before uploading
+
+### Automatic Backup
 
 ```python
-# Configure proxy in settings
-proxy_host = "proxy.example.com"
-proxy_port = 8080
+# Backup file naming convention
+xuanjian_backup_YYYYMMDD_HHMMSS/
+├── data.json              # Article data
+├── server_data.json       # Server data
+└── backup_info.txt        # Backup information
 ```
 
-### 📈 Performance Optimization
-#### Network Optimization
-- Enable compressed transfer
-- Use persistent connections
-- Batch operations to reduce requests
-- Local cache to reduce network overhead
+### Connection Configuration Management
 
-#### Memory Optimization
-- Paginated loading for large file lists
-- Timely release of unused resources
-- Enable memory monitoring
+Supports saving multiple server configurations:
+- Local configuration file storage (JSON format)
+- Automatic connection history recording
+- Quick loading of historical connections
 
-#### Disk Optimization
-- Regular cleanup of temporary files
-- Use incremental backups
-- Compress transfer data
+---
 
-### 🔒 Security Guidelines
-#### Connection Security
-- Use SSH key authentication (recommended)
-- Regular password changes
-- Restrict login IPs
-- Enable two-factor authentication
+## 🤝 Contribution Guide
 
-#### Data Security
-- Local cache encryption
-- Encrypted storage of configuration files
-- Operation logging
-- Regular backup of important data
+Welcome to submit Issues and Pull Requests!
 
-#### Permission Management
-- Use principle of least privilege
-- Separate development and operations accounts
-- Regular permission audits
-- Timely revocation of unnecessary permissions
+### Development Environment Setup
 
-### 🤝 Collaboration Guide
-#### Multi-user Collaboration Workflow
-```
-Development Environment → Local Testing → Code Review → Deployment Testing → Production Environment
-```
-
-#### Version Control
-- Use Git to manage configuration changes
-- Submit clear commit messages
-- Code review process
-- Branch management strategy
-
-#### Conflict Resolution
-- Prioritize automatic merging
-- Manual resolution for complex conflicts
-- Preserve both modification histories
-- Test merge results
-
-### 📚 API Reference
-#### Internal APIs
-```python
-# Connection Management
-connect(host, port, username, password)
-disconnect()
-test_connection()
-
-# File Operations
-sync_from_server()
-upload_file(local_path, remote_path)
-download_file(remote_path, local_path)
-
-# Content Management
-create_article(data)
-update_article(id, data)
-delete_article(id)
-list_articles(type)
-```
-
-#### Webhook Support
-The program supports Webhook notifications:
-
-- Deployment completion notification
-- Error alerts
-- Status updates
-
-### 🧪 Testing Guide
-#### Unit Testing
 ```bash
-python -m pytest tests/unit/
+# Clone repository
+git clone https://github.com/morzane123/xuanjian-website-tool.git
+
+# Create virtual environment
+python -m venv venv
+source venv/bin/activate  # Linux/macOS
+# or
+venv\Scripts\activate     # Windows
+
+# Install development dependencies
+pip install -r requirements-dev.txt
 ```
 
-#### Integration Testing
-```bash
-python -m pytest tests/integration/
-```
+### Code Standards
 
-#### End-to-End Testing
-```bash
-python tests/e2e/test_full_workflow.py
-```
+- Follow PEP 8 coding standards
+- Use meaningful variable and function names
+- Add necessary comments and explanations
+- Keep code clean and readable
 
-### 📞 Technical Support
-#### Getting Help
-- **View Documentation**: Read this README and manual
-- **Community Support**: Visit Xuanjian Guild Technical Forum
-- **Issue Reporting**: Submit GitHub Issue
-- **Emergency Support**: Contact technical lead
+---
 
-#### Contact Information
-- **Technical Leads**: faqiu234, Morzane123
-- **Issue Reporting**: issues@xuanjian-guild.org
+## 📄 Open Source License
 
-### 📄 License
-This project is open source under the MIT License:
+This project is open source under the **Creative Commons Attribution-ShareAlike 4.0 International License**.
 
-- Allows commercial use
-- Allows modification and distribution
-- Allows private use
-- Copyright notice must be retained
+<div align="center">
 
-### 🔮 Future Plans
-#### Short-term Goals
-- Integrate Git version control
-- Add real-time collaboration features
-- Support multi-language interface
-- Enhanced data analysis features
+<a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">
+<img alt="Creative Commons License" style="border-width:0" src="https://i.creativecommons.org/l/by-sa/4.0/88x31.png" />
+</a>
 
-#### Long-term Goals
-- Cloud synchronization service
-- AI-assisted content generation
-- Mobile application
-- Plugin ecosystem
+<br />
 
-### 🙏 Contribution Guidelines
-We welcome all forms of contributions:
+This work is licensed under a <a rel="license" href="http://creativecommons.org/licenses/by-sa/4.0/">Creative Commons Attribution-ShareAlike 4.0 International License</a>.
 
-- Report bugs
-- Submit feature requests
-- Improve documentation
-- Submit code
-- Translation and localization
+### License Key Points
 
-#### Development Process
-1. Fork the project
-2. Create feature branch
-3. Submit changes
-4. Push to branch
-5. Create Pull Request
+- **Attribution**: You must give appropriate credit, provide a link to the license, and indicate if changes were made
+- **ShareAlike**: If you remix, transform, or build upon the material, you must distribute your contributions under the same license as the original
 
-### 🌟 Acknowledgments
-Thanks to the following contributors:
+For detailed license content, please see the [LICENSE](LICENSE) file.
 
-- **Development Team**: faqiu234, Morzane123
-- **Testing Team**: Xuanjian Guild Testing Group
-- **Design Team**: Beiyu Studio
-- **Community Contributors**: All users who participated in improvements
+</div>
 
-*Last Updated: January 20, 2024*  
-*Version: 3.0.0*
+---
 
-© 2024 Xuanjian Guild. All rights reserved.
+## 👥 Contributors
+
+<div align="center">
+
+| Developer | Contribution |
+|--------|------|
+| **faqiu234** | Core feature development |
+| **Morzane123** | UI optimization, feature improvement |
+
+</div>
+
+---
+
+## 📞 Contact Information
+
+<div align="center">
+
+| Item | Link |
+|------|------|
+| **Gitee Repository** | [https://gitee.com/morzane123/xuanjian-website-tool](https://gitee.com/morzane123/xuanjian-website-tool) |
+| **GitHub Repository** | [https://github.com/morzane123/xuanjian-website-tool](https://github.com/morzane123/xuanjian-website-tool) |
+| **Issue Feedback** | [Issues](https://gitee.com/morzane123/xuanjian-website-tool/issues) |
+| **Development Team** | Beiyu Studio |
+
+</div>
+
+---
+
+## 🙏 Acknowledgments
+
+- **CustomTkinter** - Provides beautiful UI components
+- **Paramiko** - Provides stable SSH/SFTP support
+- **Xuanjian Guild** - Provides testing environment and requirement support
+
+---
+
+<div align="center">
+
+### ⭐ Like this project? Give it a Star for support!
+
+[![Star History Chart](https://api.star-history.com/svg?repos=morzane123/xuanjian-website-tool&type=Date)](https://star-history.com/#morzane123/xuanjian-website-tool&Date)
+
+**Made with ❤️ by Xuanjian Guild Technical Department**
+
+</div>
+
+---
+
+## 📋 Changelog
+
+### v4.0 (2024)
+- ✅ Brand new interface design using CustomTkinter
+- ✅ Added Git-style version control system
+- ✅ File manager added navigation history feature
+- ✅ Optimized article editing experience
+- ✅ Added website analytics features
+- ✅ Improved connection management interface
+- ✅ Added quick operation panel
+
+### v3.0 (2023)
+- Basic function implementation
+- SSH/SFTP connection support
+- Article editing and publishing
+- File management functions
+
+---
+
+<div align="center">
+
+**⚔️ Xuanjian Guild - Beiyu Studio**
+
+**Copyright © 2024 All Rights Reserved**
+
+</div>
