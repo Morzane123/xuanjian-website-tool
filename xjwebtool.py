@@ -16,6 +16,8 @@ import shutil
 import base64
 import mimetypes
 from pathlib import Path, PurePosixPath
+import hashlib
+from collections import deque
 
 # 设置主题和外观
 ctk.set_appearance_mode("System")
@@ -37,6 +39,7 @@ class CompleteWebsiteManager(ctk.CTk):
         self.remote_root_path = ""
         self.local_cache_path = tempfile.mkdtemp(prefix="xuanjian_")
         self.data = {"decisions": [], "weekly": []}
+        self.server_data = {"decisions": [], "weekly": []}  # 服务器版本
         self.current_article_id = 0
         self.current_article_content = ""
         
@@ -46,13 +49,20 @@ class CompleteWebsiteManager(ctk.CTk):
         self.is_connected = False
         self.connection_config = {}
         
-        # 文章缓存
+        # 文章缓存和版本控制
         self.article_cache = {}
         self.last_sync_time = None
+        self.local_modified = False  # 本地是否有未提交的修改
+        self.article_modified = {}   # 记录每篇文章的修改状态
         
         # 文件管理相关
         self.current_remote_path = "/"
         self.file_tree_items = {}
+        
+        # 文件浏览器历史记录（类似资源管理器）
+        self.path_history = deque(maxlen=50)  # 历史路径
+        self.path_history_index = -1  # 当前历史索引
+        self.forward_history = deque(maxlen=50)  # 前进历史
         
         # 主题设置
         self.theme_var = ctk.StringVar(value="System")
@@ -189,13 +199,14 @@ class CompleteWebsiteManager(ctk.CTk):
             command=self.quick_sync
         ).pack(pady=3)
         
-        ctk.CTkButton(
+        self.quick_upload_btn = ctk.CTkButton(
             quick_frame,
             text="📤 上传",
             width=120,
             height=35,
             command=self.quick_upload
-        ).pack(pady=3)
+        )
+        self.quick_upload_btn.pack(pady=3)
         
         ctk.CTkButton(
             quick_frame,
@@ -241,7 +252,7 @@ class CompleteWebsiteManager(ctk.CTk):
         
         ctk.CTkLabel(
             content_frame,
-            text="v4.0",
+            text="v4.0 - 简化稳定版",
             font=ctk.CTkFont(size=18),
             text_color="gray"
         ).pack(pady=(0, 40))
@@ -250,12 +261,12 @@ class CompleteWebsiteManager(ctk.CTk):
         features = [
             "✅ 稳定的SSH/SFTP连接",
             "✅ 文章编辑和内容管理",
+            "✅ Git式版本控制",
             "✅ 文件管理和同步",
             "✅ 网站结构检测",
             "✅ 实时同步和上传",
             "✅ 网站分析和统计",
-            "✅ 一键备份和恢复",
-            "✅ 多语言和主题支持"
+            "✅ 一键备份和恢复"
         ]
         
         for feature in features:
@@ -284,7 +295,7 @@ class CompleteWebsiteManager(ctk.CTk):
             font=ctk.CTkFont(size=18),
             fg_color="transparent",
             border_width=2,
-            command=self.show_guide
+            command=self.show_guide  # 这里调用show_guide方法
         ).pack(side="left", padx=10)
         
         # 版本信息
@@ -305,8 +316,75 @@ class CompleteWebsiteManager(ctk.CTk):
             text_color="gray"
         ).pack()
     
+    def show_guide(self):
+        """显示使用指南"""
+        guide_window = ctk.CTkToplevel(self)
+        guide_window.title("使用指南")
+        guide_window.geometry("700x500")
+        
+        # 居中显示
+        guide_window.update_idletasks()
+        x = self.winfo_x() + (self.winfo_width() - 700) // 2
+        y = self.winfo_y() + (self.winfo_height() - 500) // 2
+        guide_window.geometry(f"+{x}+{y}")
+        
+        # 指南内容
+        guide_frame = ctk.CTkFrame(guide_window)
+        guide_frame.pack(fill="both", expand=True, padx=10, pady=10)
+        
+        guide_text = """
+        玄剑公会网站维护工具使用指南
+        
+        1. 连接服务器
+           • 输入服务器地址、端口、用户名、密码
+           • 点击"连接服务器"按钮
+           • 连接成功后自动跳转到文件管理器
+        
+        2. 文件管理
+           • 浏览远程服务器文件
+           • 上传、下载、删除文件
+           • 创建和管理文件夹
+           • 检测网站结构
+        
+        3. 文章编辑
+           • 选择文章类型：公会决策或玄剑周报
+           • 选择或新建文章
+           • 编辑文章内容和信息
+           • 点击"保存"保存到本地缓存
+           • 点击"上传"同步到服务器
+        
+        4. 数据同步
+           • 点击"同步"从服务器获取最新数据
+           • 自动同步连接后的数据
+           • 手动同步需要的数据
+        
+        5. 网站分析
+           • 查看网站统计信息
+           • 查看文章发布情况
+           • 生成网站报告
+        
+        6. 系统设置
+           • 更改界面主题
+           • 配置连接参数
+           • 清理缓存数据
+        
+        提示：
+        • 确保服务器SSH服务正常运行
+        • 定期备份重要数据
+        • 操作前请确认数据完整性
+        """
+        
+        guide_label = ctk.CTkLabel(
+            guide_frame,
+            text=guide_text,
+            font=ctk.CTkFont(size=12),
+            justify="left",
+            wraplength=650
+        )
+        guide_label.pack(padx=20, pady=20, fill="both", expand=True)
+    
     def show_connection(self):
-        """显示服务器连接界面 - 重新设计"""
+        """显示服务器连接界面"""
         self.clear_main_container()
         
         # 创建主框架，使用grid布局
@@ -778,7 +856,7 @@ class CompleteWebsiteManager(ctk.CTk):
             self.load_history_list()
     
     def show_editor(self):
-        """显示文章编辑器"""
+        """显示文章编辑器 - 增加Git式版本控制"""
         if not self.is_connected:
             messagebox.showwarning("未连接", "请先连接到服务器")
             self.show_connection()
@@ -796,16 +874,43 @@ class CompleteWebsiteManager(ctk.CTk):
         toolbar = ctk.CTkFrame(editor_container, height=60)
         toolbar.pack(fill="x", padx=20, pady=10)
         
-        # 路径显示
-        ctk.CTkLabel(toolbar, text="路径:").pack(side="left", padx=(0, 10), pady=10)
+        # 版本控制状态显示
+        version_frame = ctk.CTkFrame(toolbar, fg_color="transparent")
+        version_frame.pack(side="left", padx=(0, 20), pady=10)
         
-        path_label = ctk.CTkLabel(
-            toolbar,
-            text=self.remote_root_path,
+        self.version_status_label = ctk.CTkLabel(
+            version_frame,
+            text="🟢 已同步",
             font=ctk.CTkFont(size=12),
-            text_color="gray"
+            text_color="#28a745"
         )
-        path_label.pack(side="left", padx=(0, 10), pady=10)
+        self.version_status_label.pack(side="left", padx=(0, 10))
+        
+        # 版本切换按钮
+        self.version_mode = ctk.StringVar(value="local")  # local或server
+        
+        version_btn_frame = ctk.CTkFrame(version_frame, fg_color="transparent")
+        version_btn_frame.pack(side="left")
+        
+        self.local_version_btn = ctk.CTkButton(
+            version_btn_frame,
+            text="📱 本地缓存",
+            width=100,
+            height=30,
+            fg_color="#28a745",
+            command=lambda: self.switch_version_mode("local")
+        )
+        self.local_version_btn.pack(side="left", padx=2)
+        
+        self.server_version_btn = ctk.CTkButton(
+            version_btn_frame,
+            text="☁️ 服务器版本",
+            width=100,
+            height=30,
+            fg_color="#6c757d",
+            command=lambda: self.switch_version_mode("server")
+        )
+        self.server_version_btn.pack(side="left", padx=2)
         
         # 同步按钮
         sync_frame = ctk.CTkFrame(toolbar, fg_color="transparent")
@@ -821,11 +926,11 @@ class CompleteWebsiteManager(ctk.CTk):
         
         ctk.CTkButton(
             sync_frame,
-            text="🔄 同步",
-            width=80,
+            text="🔄 从服务器拉取",
+            width=120,
             height=30,
-            command=self.sync_data
-        ).pack(side="left")
+            command=self.pull_from_server
+        ).pack(side="left", padx=2)
         
         # 主编辑区域
         main_editor = ctk.CTkFrame(editor_container)
@@ -900,7 +1005,7 @@ class CompleteWebsiteManager(ctk.CTk):
             height=25
         )
         self.content_text.pack(padx=20, pady=(0, 20), fill="both", expand=True)
-        self.content_text.bind('<KeyRelease>', self.update_word_count)
+        self.content_text.bind('<KeyRelease>', self.on_content_modified)
         
         # 右侧：文章信息
         right_frame = ctk.CTkFrame(edit_area)
@@ -920,28 +1025,33 @@ class CompleteWebsiteManager(ctk.CTk):
         ctk.CTkLabel(info_frame, text="标题:").grid(row=0, column=0, sticky="w", pady=5)
         self.title_entry = ctk.CTkEntry(info_frame)
         self.title_entry.grid(row=0, column=1, padx=(10, 0), pady=5, sticky="ew")
+        self.title_entry.bind('<KeyRelease>', self.on_content_modified)
         
         # 日期
         ctk.CTkLabel(info_frame, text="日期:").grid(row=1, column=0, sticky="w", pady=5)
         self.date_entry = ctk.CTkEntry(info_frame, width=120)
         self.date_entry.grid(row=1, column=1, padx=(10, 0), pady=5, sticky="w")
         self.date_entry.insert(0, datetime.now().strftime("%Y-%m-%d"))
+        self.date_entry.bind('<KeyRelease>', self.on_content_modified)
         
         # 发布机构
         ctk.CTkLabel(info_frame, text="发布机构:").grid(row=2, column=0, sticky="w", pady=5)
         self.publisher_entry = ctk.CTkEntry(info_frame)
         self.publisher_entry.grid(row=2, column=1, padx=(10, 0), pady=5, sticky="ew")
         self.publisher_entry.insert(0, "玄剑公会高层管理组")
+        self.publisher_entry.bind('<KeyRelease>', self.on_content_modified)
         
         # 标签
         ctk.CTkLabel(info_frame, text="标签:").grid(row=3, column=0, sticky="w", pady=5)
         self.tags_entry = ctk.CTkEntry(info_frame)
         self.tags_entry.grid(row=3, column=1, padx=(10, 0), pady=5, sticky="ew")
+        self.tags_entry.bind('<KeyRelease>', self.on_content_modified)
         
         # 图片
         ctk.CTkLabel(info_frame, text="图片:").grid(row=4, column=0, sticky="w", pady=5)
         self.images_entry = ctk.CTkEntry(info_frame)
         self.images_entry.grid(row=4, column=1, padx=(10, 0), pady=5, sticky="ew")
+        self.images_entry.bind('<KeyRelease>', self.on_content_modified)
         
         # 文章状态
         ctk.CTkLabel(info_frame, text="文章ID:").grid(row=5, column=0, sticky="w", pady=5)
@@ -961,6 +1071,15 @@ class CompleteWebsiteManager(ctk.CTk):
         )
         self.word_count_label.grid(row=6, column=1, padx=(10, 0), pady=5, sticky="w")
         
+        # 版本信息
+        ctk.CTkLabel(info_frame, text="版本状态:").grid(row=7, column=0, sticky="w", pady=5)
+        self.version_info_label = ctk.CTkLabel(
+            info_frame,
+            text="已同步",
+            text_color="#28a745"
+        )
+        self.version_info_label.grid(row=7, column=1, padx=(10, 0), pady=5, sticky="w")
+        
         # 配置列权重
         info_frame.grid_columnconfigure(1, weight=1)
         
@@ -968,23 +1087,37 @@ class CompleteWebsiteManager(ctk.CTk):
         button_frame = ctk.CTkFrame(editor_container)
         button_frame.pack(fill="x", padx=20, pady=(0, 10))
         
+        # 上传按钮初始为正常颜色
+        self.upload_btn_color = "#007bff"
+        self.upload_button = ctk.CTkButton(
+            button_frame,
+            text="📤 上传到服务器",
+            height=40,
+            fg_color=self.upload_btn_color,
+            command=self.upload_article
+        )
+        
         buttons = [
-            ("💾 保存", self.save_article, "#28a745"),
-            ("📤 上传", self.upload_article, "#007bff"),
-            ("🗑️ 删除", self.delete_article, "#dc3545"),
-            ("👁️ 预览", self.preview_article, "#17a2b8"),
-            ("🔄 重置", self.reset_article, "#6c757d"),
-            ("📋 导出", self.export_article, "#ffc107")
+            ("💾 保存到本地", self.save_article, "#28a745"),
+            self.upload_button,
+            ("🗑️ 删除文章", self.delete_article, "#dc3545"),
+            ("👁️ 预览文章", self.preview_article, "#17a2b8"),
+            ("🔄 重置修改", self.reset_article, "#6c757d"),
+            ("📋 导出文章", self.export_article, "#ffc107")
         ]
         
-        for i, (text, command, color) in enumerate(buttons):
-            btn = ctk.CTkButton(
-                button_frame,
-                text=text,
-                height=40,
-                fg_color=color,
-                command=command
-            )
+        for i, item in enumerate(buttons):
+            if isinstance(item, tuple):
+                text, command, color = item
+                btn = ctk.CTkButton(
+                    button_frame,
+                    text=text,
+                    height=40,
+                    fg_color=color,
+                    command=command
+                )
+            else:
+                btn = item
             btn.grid(row=0, column=i, padx=5, pady=10, sticky="ew")
         
         # 配置按钮框架列权重
@@ -993,74 +1126,75 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 同步数据
         self.sync_data()
+        self.update_upload_button_status()
     
-    def sync_data(self):
-        """同步数据"""
-        if not self.is_connected:
-            messagebox.showwarning("未连接", "请先连接到服务器")
+    def on_content_modified(self, event=None):
+        """内容修改事件"""
+        if self.current_article_id and self.version_mode.get() == "local":
+            self.local_modified = True
+            self.article_modified[self.current_article_id] = True
+            self.update_upload_button_status()
+            self.update_word_count()
+    
+    def update_upload_button_status(self):
+        """更新上传按钮状态"""
+        if self.local_modified and self.current_article_id in self.article_modified:
+            # 有未提交的修改，按钮标红
+            self.upload_button.configure(fg_color="#dc3545", text="📤 上传到服务器 (有修改)")
+            self.quick_upload_btn.configure(fg_color="#dc3545")
+            self.version_status_label.configure(text="🔴 有未提交的修改", text_color="#dc3545")
+            self.version_info_label.configure(text="有未提交的修改", text_color="#dc3545")
+        else:
+            # 已同步，按钮正常
+            self.upload_button.configure(fg_color="#007bff", text="📤 上传到服务器")
+            self.quick_upload_btn.configure(fg_color="#3a7ebf")
+            self.version_status_label.configure(text="🟢 已同步", text_color="#28a745")
+            self.version_info_label.configure(text="已同步", text_color="#28a745")
+    
+    def switch_version_mode(self, mode):
+        """切换版本模式"""
+        if mode == self.version_mode.get():
             return
         
-        self.sync_status.configure(text="同步中...")
-        
-        threading.Thread(target=self._sync_thread, daemon=True).start()
+        if mode == "local":
+            # 切换到本地缓存
+            self.version_mode.set("local")
+            self.local_version_btn.configure(fg_color="#28a745")
+            self.server_version_btn.configure(fg_color="#6c757d")
+            self.load_local_article()
+        else:
+            # 切换到服务器版本
+            self.version_mode.set("server")
+            self.local_version_btn.configure(fg_color="#6c757d")
+            self.server_version_btn.configure(fg_color="#28a745")
+            self.load_server_article()
     
-    def _sync_thread(self):
-        """同步线程"""
-        try:
-            # 同步JSON文件
-            json_path = f"{self.remote_root_path}/data/posts.json"
-            
-            try:
-                # 读取远程JSON
-                with self.sftp.open(json_path, 'r') as f:
-                    json_data = f.read().decode('utf-8')
-                    self.data = json.loads(json_data)
-                
-                # 更新文章列表
-                self.after(0, self.update_article_list)
-                self.after(0, self._on_sync_success)
-                
-            except FileNotFoundError:
-                self.after(0, self._on_sync_no_json)
-                
-        except Exception as e:
-            self.after(0, self._on_sync_error, str(e))
-    
-    def _on_sync_success(self):
-        """同步成功"""
-        self.sync_status.configure(text=f"已同步 {datetime.now().strftime('%H:%M:%S')}")
-        self.sidebar_status.configure(text="数据已同步")
-        self.last_sync_time = datetime.now()
-        
-        messagebox.showinfo("同步成功", "数据已从服务器同步")
-    
-    def _on_sync_no_json(self):
-        """没有JSON文件"""
-        self.sync_status.configure(text="无配置文件")
-        self.data = {"decisions": [], "weekly": []}
-        self.update_article_list()
-        messagebox.showinfo("提示", "未找到配置文件，已创建新文件")
-    
-    def _on_sync_error(self, error_msg):
-        """同步错误"""
-        self.sync_status.configure(text="同步失败")
-        messagebox.showerror("同步错误", f"同步失败：\n{error_msg}")
-    
-    def update_article_list(self):
-        """更新文章列表"""
+    def load_local_article(self):
+        """加载本地缓存文章"""
         article_type = self.article_type.get()
         articles = self.data.get(article_type, [])
         
-        titles = [article.get('title', '无标题') for article in articles]
-        self.article_combo.configure(values=titles)
-        
-        if titles:
-            self.article_combo.set(titles[0])
-            self.load_article_data(articles[0])
-        else:
-            self.clear_article_form()
+        for article in articles:
+            if article.get('id') == self.current_article_id:
+                self.load_article_data(article, "local")
+                break
     
-    def load_article_data(self, article):
+    def load_server_article(self):
+        """加载服务器版本文章"""
+        if not self.is_connected:
+            messagebox.showwarning("未连接", "无法连接到服务器")
+            self.switch_version_mode("local")
+            return
+        
+        article_type = self.article_type.get()
+        articles = self.server_data.get(article_type, [])
+        
+        for article in articles:
+            if article.get('id') == self.current_article_id:
+                self.load_article_data(article, "server")
+                break
+    
+    def load_article_data(self, article, source="local"):
         """加载文章数据"""
         self.clear_article_form()
         
@@ -1082,19 +1216,130 @@ class CompleteWebsiteManager(ctk.CTk):
         content_file = article.get('contentFile', '')
         if content_file and self.is_connected:
             try:
-                remote_path = f"{self.remote_root_path}/{content_file}"
-                with self.sftp.open(remote_path, 'r') as f:
-                    content = f.read().decode('utf-8')
-                    self.content_text.delete(1.0, tk.END)
-                    self.content_text.insert(1.0, content)
-                    self.current_article_content = content
+                if source == "server":
+                    # 从服务器实时获取
+                    remote_path = f"{self.remote_root_path}/{content_file}"
+                    with self.sftp.open(remote_path, 'r') as f:
+                        content = f.read().decode('utf-8')
+                else:
+                    # 从本地缓存获取
+                    content = article.get('content', '')
+                
+                self.content_text.delete(1.0, tk.END)
+                self.content_text.insert(1.0, content)
+                self.current_article_content = content
+                
+                # 标记为未修改
+                self.article_modified[self.current_article_id] = False
+                self.update_upload_button_status()
+                
             except:
                 self.content_text.delete(1.0, tk.END)
                 self.content_text.insert(1.0, "[无法读取内容文件]")
         
         self.current_article_id = article.get('id', 0)
         self.article_id_label.configure(text=str(self.current_article_id))
+        
+        # 更新版本信息
+        if source == "server":
+            self.version_info_label.configure(text="服务器版本", text_color="#17a2b8")
+        else:
+            self.version_info_label.configure(text="本地缓存版本", text_color="#28a745")
+        
         self.update_word_count()
+    
+    def sync_data(self):
+        """同步数据"""
+        if not self.is_connected:
+            messagebox.showwarning("未连接", "请先连接到服务器")
+            return
+        
+        self.sync_status.configure(text="同步中...")
+        
+        threading.Thread(target=self._sync_thread, daemon=True).start()
+    
+    def _sync_thread(self):
+        """同步线程"""
+        try:
+            # 同步JSON文件
+            json_path = f"{self.remote_root_path}/data/posts.json"
+            
+            try:
+                # 读取远程JSON
+                with self.sftp.open(json_path, 'r') as f:
+                    json_data = f.read().decode('utf-8')
+                    self.server_data = json.loads(json_data)
+                
+                # 更新本地缓存
+                self.data = self.deep_copy_data(self.server_data)
+                
+                # 更新文章列表
+                self.after(0, self.update_article_list)
+                self.after(0, self._on_sync_success)
+                
+            except FileNotFoundError:
+                self.after(0, self._on_sync_no_json)
+                
+        except Exception as e:
+            self.after(0, self._on_sync_error, str(e))
+    
+    def deep_copy_data(self, data):
+        """深拷贝数据"""
+        import copy
+        return copy.deepcopy(data)
+    
+    def _on_sync_success(self):
+        """同步成功"""
+        self.sync_status.configure(text=f"已同步 {datetime.now().strftime('%H:%M:%S')}")
+        self.sidebar_status.configure(text="数据已同步")
+        self.last_sync_time = datetime.now()
+        
+        # 重置修改状态
+        self.local_modified = False
+        self.article_modified.clear()
+        self.update_upload_button_status()
+        
+        messagebox.showinfo("同步成功", "数据已从服务器同步到本地缓存")
+    
+    def _on_sync_no_json(self):
+        """没有JSON文件"""
+        self.sync_status.configure(text="无配置文件")
+        self.data = {"decisions": [], "weekly": []}
+        self.server_data = {"decisions": [], "weekly": []}
+        self.update_article_list()
+        messagebox.showinfo("提示", "未找到配置文件，已创建新文件")
+    
+    def _on_sync_error(self, error_msg):
+        """同步错误"""
+        self.sync_status.configure(text="同步失败")
+        messagebox.showerror("同步错误", f"同步失败：\n{error_msg}")
+    
+    def pull_from_server(self):
+        """从服务器拉取最新版本"""
+        if not self.is_connected:
+            messagebox.showwarning("未连接", "请先连接到服务器")
+            return
+        
+        if self.local_modified:
+            response = messagebox.askyesno("确认拉取", "本地有未保存的修改，拉取会覆盖这些修改。是否继续？")
+            if not response:
+                return
+        
+        self.sync_data()
+    
+    def update_article_list(self):
+        """更新文章列表"""
+        article_type = self.article_type.get()
+        articles = self.data.get(article_type, [])
+        
+        titles = [article.get('title', '无标题') for article in articles]
+        self.article_combo.configure(values=titles)
+        
+        if titles:
+            self.article_combo.set(titles[0])
+            self.load_article_data(articles[0], self.version_mode.get())
+        else:
+            self.clear_article_form()
     
     def clear_article_form(self):
         """清空文章表单"""
@@ -1142,9 +1387,14 @@ class CompleteWebsiteManager(ctk.CTk):
         
         self.article_id_label.configure(text=str(self.current_article_id))
         self.sidebar_status.configure(text=f"新建文章 ID: {self.current_article_id}")
+        
+        # 新文章标记为已修改
+        self.local_modified = True
+        self.article_modified[self.current_article_id] = True
+        self.update_upload_button_status()
     
     def save_article(self):
-        """保存文章 - 修复：只保存到本地缓存"""
+        """保存文章到本地缓存"""
         # 验证输入
         title = self.title_entry.get().strip()
         date = self.date_entry.get().strip()
@@ -1164,7 +1414,7 @@ class CompleteWebsiteManager(ctk.CTk):
         
         article_type = self.article_type.get()
         
-        # 生成内容文件名 - 使用安全的文件名
+        # 生成内容文件名
         safe_title = ''.join(c for c in title if c.isalnum() or c in (' ', '-', '_', '【', '】', '（', '）')).strip()
         safe_title = safe_title.replace(' ', '_')[:50]
         date_str = date.replace('-', '')
@@ -1183,7 +1433,7 @@ class CompleteWebsiteManager(ctk.CTk):
             "content": content  # 临时保存内容
         }
         
-        # 保存到数据
+        # 保存到本地数据
         articles = self.data.get(article_type, [])
         
         # 查找是否已存在
@@ -1206,11 +1456,16 @@ class CompleteWebsiteManager(ctk.CTk):
         # 缓存内容
         self.current_article_content = content
         
+        # 标记为已保存但未上传
+        self.local_modified = True
+        self.article_modified[self.current_article_id] = True
+        self.update_upload_button_status()
+        
         messagebox.showinfo("保存成功", "文章已保存到本地缓存")
         return True
     
     def upload_article(self):
-        """上传文章 - 修复：同时上传txt文件和更新posts.json"""
+        """上传文章到服务器"""
         if not self.is_connected:
             messagebox.showwarning("未连接", "请先连接到服务器")
             return
@@ -1222,7 +1477,7 @@ class CompleteWebsiteManager(ctk.CTk):
         threading.Thread(target=self._upload_thread, daemon=True).start()
     
     def _upload_thread(self):
-        """上传线程 - 修复：确保创建txt文件"""
+        """上传线程"""
         try:
             article_type = self.article_type.get()
             articles = self.data.get(article_type, [])
@@ -1246,28 +1501,24 @@ class CompleteWebsiteManager(ctk.CTk):
             if content_file and content:
                 remote_txt_path = f"{self.remote_root_path}/{content_file}"
                 
-                # 确保目录存在 - 使用正确的路径分隔符
+                # 确保目录存在
                 remote_dir = os.path.dirname(remote_txt_path)
                 try:
-                    # 尝试检查目录是否存在
                     self.sftp.stat(remote_dir)
                 except FileNotFoundError:
-                    # 目录不存在，逐级创建
                     parts = remote_dir.split('/')
                     current_path = ""
                     for part in parts:
-                        if part:  # 跳过空的部分
+                        if part:
                             current_path = f"{current_path}/{part}" if current_path else f"/{part}"
                             try:
                                 self.sftp.stat(current_path)
                             except FileNotFoundError:
-                                print(f"创建目录: {current_path}")
                                 self.sftp.mkdir(current_path)
                 
                 # 上传TXT文件
                 with self.sftp.open(remote_txt_path, 'w') as f:
                     f.write(content.encode('utf-8'))
-                print(f"已上传TXT文件: {remote_txt_path}")
             
             # 上传JSON文件
             json_path = f"{self.remote_root_path}/data/posts.json"
@@ -1285,7 +1536,6 @@ class CompleteWebsiteManager(ctk.CTk):
                         try:
                             self.sftp.stat(current_path)
                         except FileNotFoundError:
-                            print(f"创建目录: {current_path}")
                             self.sftp.mkdir(current_path)
             
             # 准备上传的数据（移除临时content字段）
@@ -1302,17 +1552,25 @@ class CompleteWebsiteManager(ctk.CTk):
             with self.sftp.open(json_path, 'w') as f:
                 json_str = json.dumps(upload_data, ensure_ascii=False, indent=2)
                 f.write(json_str.encode('utf-8'))
-            print(f"已更新JSON文件: {json_path}")
+            
+            # 更新服务器数据
+            self.server_data = upload_data
             
             self.after(0, self._on_upload_success)
             
         except Exception as e:
-            print(f"上传错误: {str(e)}")
             self.after(0, self._on_upload_error, str(e))
     
     def _on_upload_success(self):
         """上传成功"""
-        messagebox.showinfo("上传成功", "文章已上传到服务器（包括TXT文件和JSON文件）")
+        # 标记为已同步
+        self.local_modified = False
+        if self.current_article_id in self.article_modified:
+            del self.article_modified[self.current_article_id]
+        
+        self.update_upload_button_status()
+        
+        messagebox.showinfo("上传成功", "文章已上传到服务器")
         self.sidebar_status.configure(text="文章已上传")
         self.sync_status.configure(text=f"已上传 {datetime.now().strftime('%H:%M')}")
     
@@ -1337,6 +1595,9 @@ class CompleteWebsiteManager(ctk.CTk):
         new_articles = [article for article in articles if article.get('id') != self.current_article_id]
         self.data[article_type] = new_articles
         
+        if self.current_article_id in self.article_modified:
+            del self.article_modified[self.current_article_id]
+        
         self.clear_article_form()
         self.update_article_list()
         
@@ -1346,13 +1607,16 @@ class CompleteWebsiteManager(ctk.CTk):
         """重置文章"""
         response = messagebox.askyesno("确认重置", "确定要重置当前文章吗？所有未保存的更改将丢失。")
         if response:
-            article_type = self.article_type.get()
-            articles = self.data.get(article_type, [])
+            # 根据当前模式重新加载
+            if self.version_mode.get() == "local":
+                self.load_local_article()
+            else:
+                self.load_server_article()
             
-            for article in articles:
-                if article.get('id') == self.current_article_id:
-                    self.load_article_data(article)
-                    break
+            # 重置修改状态
+            if self.current_article_id in self.article_modified:
+                self.article_modified[self.current_article_id] = False
+            self.update_upload_button_status()
     
     def preview_article(self):
         """预览文章"""
@@ -1465,11 +1729,14 @@ class CompleteWebsiteManager(ctk.CTk):
         
         for article in articles:
             if article.get('title') == choice:
-                self.load_article_data(article)
+                if self.version_mode.get() == "local":
+                    self.load_article_data(article, "local")
+                else:
+                    self.load_server_article()
                 break
     
     def show_file_manager(self):
-        """显示文件管理器"""
+        """显示文件管理器 - 增加资源管理器回退功能"""
         if not self.is_connected:
             messagebox.showwarning("未连接", "请先连接到服务器")
             self.show_connection()
@@ -1485,28 +1752,83 @@ class CompleteWebsiteManager(ctk.CTk):
         toolbar = ctk.CTkFrame(file_manager_container, height=60)
         toolbar.pack(fill="x", padx=20, pady=10)
         
-        # 当前路径显示
-        ctk.CTkLabel(toolbar, text="当前路径:").pack(side="left", padx=(0, 10), pady=10)
+        # 导航按钮（资源管理器风格）
+        nav_frame = ctk.CTkFrame(toolbar, fg_color="transparent")
+        nav_frame.pack(side="left", padx=(0, 20), pady=10)
         
-        self.current_path_label = ctk.CTkLabel(
-            toolbar,
-            text=self.remote_root_path,
-            font=ctk.CTkFont(size=12),
-            text_color="gray"
+        # 后退按钮
+        self.back_button = ctk.CTkButton(
+            nav_frame,
+            text="⬅️",
+            width=35,
+            height=30,
+            fg_color="transparent",
+            hover_color=("gray70", "gray30"),
+            command=self.go_back
         )
-        self.current_path_label.pack(side="left", padx=(0, 10), pady=10)
+        self.back_button.pack(side="left", padx=2)
+        
+        # 前进按钮
+        self.forward_button = ctk.CTkButton(
+            nav_frame,
+            text="➡️",
+            width=35,
+            height=30,
+            fg_color="transparent",
+            hover_color=("gray70", "gray30"),
+            command=self.go_forward
+        )
+        self.forward_button.pack(side="left", padx=2)
+        
+        # 向上按钮
+        self.up_button = ctk.CTkButton(
+            nav_frame,
+            text="⬆️",
+            width=35,
+            height=30,
+            fg_color="transparent",
+            hover_color=("gray70", "gray30"),
+            command=self.go_up
+        )
+        self.up_button.pack(side="left", padx=2)
+        
+        # 刷新按钮
+        ctk.CTkButton(
+            nav_frame,
+            text="🔄",
+            width=35,
+            height=30,
+            fg_color="transparent",
+            hover_color=("gray70", "gray30"),
+            command=self.refresh_file_list
+        ).pack(side="left", padx=2)
+        
+        # 地址栏
+        address_frame = ctk.CTkFrame(toolbar, fg_color="transparent")
+        address_frame.pack(side="left", fill="x", expand=True, padx=(0, 10), pady=10)
+        
+        ctk.CTkLabel(address_frame, text="地址:").pack(side="left", padx=(0, 10))
+        
+        self.address_var = ctk.StringVar(value=self.current_remote_path)
+        self.address_entry = ctk.CTkEntry(
+            address_frame,
+            textvariable=self.address_var,
+            height=30
+        )
+        self.address_entry.pack(side="left", fill="x", expand=True, padx=(0, 10))
+        self.address_entry.bind('<Return>', lambda e: self.navigate_to_address())
+        
+        ctk.CTkButton(
+            address_frame,
+            text="转到",
+            width=50,
+            height=30,
+            command=self.navigate_to_address
+        ).pack(side="left")
         
         # 操作按钮
         op_frame = ctk.CTkFrame(toolbar, fg_color="transparent")
         op_frame.pack(side="right", padx=10, pady=10)
-        
-        ctk.CTkButton(
-            op_frame,
-            text="🔄 刷新",
-            width=80,
-            height=30,
-            command=self.refresh_file_list
-        ).pack(side="left", padx=2)
         
         ctk.CTkButton(
             op_frame,
@@ -1663,6 +1985,101 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 初始加载文件列表
         self.refresh_file_list()
+        
+        # 初始化历史记录
+        self.add_to_history(self.current_remote_path)
+    
+    def add_to_history(self, path):
+        """添加到历史记录"""
+        if not self.path_history or self.path_history[-1] != path:
+            self.path_history.append(path)
+            self.path_history_index = len(self.path_history) - 1
+            self.forward_history.clear()
+            self.update_nav_buttons()
+    
+    def update_nav_buttons(self):
+        """更新导航按钮状态"""
+        # 后退按钮
+        if self.path_history_index > 0:
+            self.back_button.configure(state="normal", fg_color="transparent")
+        else:
+            self.back_button.configure(state="disabled", fg_color=("gray85", "gray25"))
+        
+        # 前进按钮
+        if self.forward_history:
+            self.forward_button.configure(state="normal", fg_color="transparent")
+        else:
+            self.forward_button.configure(state="disabled", fg_color=("gray85", "gray25"))
+        
+        # 向上按钮
+        if self.current_remote_path != "/":
+            self.up_button.configure(state="normal", fg_color="transparent")
+        else:
+            self.up_button.configure(state="disabled", fg_color=("gray85", "gray25"))
+    
+    def go_back(self):
+        """后退"""
+        if self.path_history_index > 0:
+            # 保存当前位置到前进历史
+            self.forward_history.appendleft(self.current_remote_path)
+            
+            # 后退
+            self.path_history_index -= 1
+            new_path = self.path_history[self.path_history_index]
+            self.current_remote_path = new_path
+            self.address_var.set(new_path)
+            self.refresh_file_list()
+            self.update_nav_buttons()
+    
+    def go_forward(self):
+        """前进"""
+        if self.forward_history:
+            # 保存当前位置到后退历史
+            self.add_to_history(self.current_remote_path)
+            
+            # 前进
+            new_path = self.forward_history.popleft()
+            self.current_remote_path = new_path
+            self.address_var.set(new_path)
+            self.refresh_file_list()
+            self.update_nav_buttons()
+    
+    def go_up(self):
+        """向上"""
+        if self.current_remote_path == "/":
+            return
+        
+        # 获取父目录
+        parent = os.path.dirname(self.current_remote_path.rstrip('/'))
+        if not parent:
+            parent = "/"
+        
+        # 添加到历史
+        self.add_to_history(self.current_remote_path)
+        
+        # 切换到父目录
+        self.current_remote_path = parent
+        self.address_var.set(parent)
+        self.refresh_file_list()
+        self.update_nav_buttons()
+    
+    def navigate_to_address(self):
+        """导航到地址栏输入的路径"""
+        path = self.address_var.get().strip()
+        if not path:
+            return
+        
+        # 规范化路径
+        if not path.startswith('/'):
+            path = '/' + path
+        
+        # 添加到历史
+        self.add_to_history(self.current_remote_path)
+        
+        # 导航到新路径
+        self.current_remote_path = path
+        self.refresh_file_list()
+        self.update_nav_buttons()
     
     def refresh_file_list(self):
         """刷新文件列表"""
@@ -1698,11 +2115,40 @@ class CompleteWebsiteManager(ctk.CTk):
             for f in sorted(regular_files, key=lambda x: x.filename.lower()):
                 self.add_file_tree_item(f, "file")
                 
-            # 更新路径显示
-            self.current_path_label.configure(text=current_path)
+            # 更新地址栏显示
+            self.address_var.set(current_path)
             
         except Exception as e:
             messagebox.showerror("错误", f"无法读取目录: {str(e)}")
+            # 如果路径无效，回到根目录
+            self.current_remote_path = "/"
+            self.address_var.set("/")
+            self.refresh_file_list()
+    
+    def on_file_tree_double_click(self, event):
+        """文件树双击事件"""
+        item = self.file_tree.selection()[0] if self.file_tree.selection() else None
+        if not item:
+            return
+        
+        # 获取项目信息
+        item_info = self.file_tree_items.get(item, {})
+        
+        if item_info.get("type") == "directory":
+            # 添加到历史
+            self.add_to_history(self.current_remote_path)
+            
+            # 进入目录
+            current_path = self.current_remote_path.rstrip('/')
+            filename = item_info.get("filename", "")
+            new_path = f"{current_path}/{filename}"
+            self.current_remote_path = new_path
+            self.address_var.set(new_path)
+            self.refresh_file_list()
+            self.update_nav_buttons()
+        else:
+            # 如果是文件，预览文件内容
+            self.preview_selected_file()
     
     def is_directory_attr(self, f):
         """检查是否为目录"""
@@ -1735,26 +2181,6 @@ class CompleteWebsiteManager(ctk.CTk):
                 return f"{size:.1f} {unit}"
             size /= 1024.0
         return f"{size:.1f} PB"
-    
-    def on_file_tree_double_click(self, event):
-        """文件树双击事件"""
-        item = self.file_tree.selection()[0] if self.file_tree.selection() else None
-        if not item:
-            return
-        
-        # 获取项目信息
-        item_info = self.file_tree_items.get(item, {})
-        
-        if item_info.get("type") == "directory":
-            # 如果是目录，进入该目录
-            current_path = self.current_remote_path.rstrip('/')
-            filename = item_info.get("filename", "")
-            new_path = f"{current_path}/{filename}"
-            self.current_remote_path = new_path
-            self.refresh_file_list()
-        else:
-            # 如果是文件，预览文件内容
-            self.preview_selected_file()
     
     def preview_selected_file(self):
         """预览选中的文件"""
@@ -2179,6 +2605,7 @@ class CompleteWebsiteManager(ctk.CTk):
             self.clipboard_append(path)
             self.sidebar_status.configure(text="路径已复制到剪贴板")
     
+    # 其他必要的方法（show_analytics, show_settings等）
     def show_analytics(self):
         """显示网站分析"""
         self.clear_main_container()
@@ -2546,6 +2973,7 @@ class CompleteWebsiteManager(ctk.CTk):
             with open(os.path.join(backup_path, "data.json"), 'w', encoding='utf-8') as f:
                 json.dump({
                     "data": self.data,
+                    "server_data": self.server_data,
                     "backup_time": backup_time,
                     "remote_path": self.remote_root_path
                 }, f, ensure_ascii=False, indent=2)
@@ -2554,73 +2982,6 @@ class CompleteWebsiteManager(ctk.CTk):
             
         except Exception as e:
             messagebox.showerror("备份失败", f"备份失败：\n{str(e)}")
-    
-    def show_guide(self):
-        """显示使用指南"""
-        guide_window = ctk.CTkToplevel(self)
-        guide_window.title("使用指南")
-        guide_window.geometry("700x500")
-        
-        # 居中显示
-        guide_window.update_idletasks()
-        x = self.winfo_x() + (self.winfo_width() - 700) // 2
-        y = self.winfo_y() + (self.winfo_height() - 500) // 2
-        guide_window.geometry(f"+{x}+{y}")
-        
-        # 指南内容
-        guide_frame = ctk.CTkFrame(guide_window)
-        guide_frame.pack(fill="both", expand=True, padx=10, pady=10)
-        
-        guide_text = """
-        玄剑公会网站维护工具使用指南
-        
-        1. 连接服务器
-           • 输入服务器地址、端口、用户名、密码
-           • 点击"连接服务器"按钮
-           • 连接成功后自动跳转到文件管理器
-        
-        2. 文件管理
-           • 浏览远程服务器文件
-           • 上传、下载、删除文件
-           • 创建和管理文件夹
-           • 检测网站结构
-        
-        3. 文章编辑
-           • 选择文章类型：公会决策或玄剑周报
-           • 选择或新建文章
-           • 编辑文章内容和信息
-           • 点击"保存"保存到本地缓存
-           • 点击"上传"同步到服务器
-        
-        4. 数据同步
-           • 点击"同步"从服务器获取最新数据
-           • 自动同步连接后的数据
-           • 手动同步需要的数据
-        
-        5. 网站分析
-           • 查看网站统计信息
-           • 查看文章发布情况
-           • 生成网站报告
-        
-        6. 系统设置
-           • 更改界面主题
-           • 配置连接参数
-           • 清理缓存数据
-        
-        提示：
-        • 确保服务器SSH服务正常运行
-        • 定期备份重要数据
-        • 操作前请确认数据完整性
-        """
-        
-        guide_label = ctk.CTkLabel(
-            guide_frame,
-            text=guide_text,
-            font=ctk.CTkFont(size=12),
-            justify="left",
-            wraplength=650
-        )
-        guide_label.pack(padx=20, pady=20, fill="both", expand=True)
     
     def on_closing(self):
         """关闭窗口"""
