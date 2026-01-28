@@ -241,7 +241,7 @@ class CompleteWebsiteManager(ctk.CTk):
         
         ctk.CTkLabel(
             content_frame,
-            text="v4.0 - 简化稳定版",
+            text="v4.0",
             font=ctk.CTkFont(size=18),
             text_color="gray"
         ).pack(pady=(0, 40))
