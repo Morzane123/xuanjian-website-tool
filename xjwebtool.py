@@ -18,6 +18,7 @@ import mimetypes
 from pathlib import Path, PurePosixPath
 import hashlib
 from collections import deque
+import shutil
 
 # 设置主题和外观
 ctk.set_appearance_mode("System")
@@ -295,7 +296,7 @@ class CompleteWebsiteManager(ctk.CTk):
             font=ctk.CTkFont(size=18),
             fg_color="transparent",
             border_width=2,
-            command=self.show_guide  # 这里调用show_guide方法
+            command=self.show_guide
         ).pack(side="left", padx=10)
         
         # 版本信息
@@ -1214,7 +1215,7 @@ class CompleteWebsiteManager(ctk.CTk):
         
         # 获取内容
         content_file = article.get('contentFile', '')
-        if content_file and self.is_connected:
+        if content_file:
             try:
                 if source == "server":
                     # 从服务器实时获取
@@ -1224,6 +1225,16 @@ class CompleteWebsiteManager(ctk.CTk):
                 else:
                     # 从本地缓存获取
                     content = article.get('content', '')
+                    if not content and self.is_connected:
+                        # 如果本地没有内容但已连接，尝试从服务器获取
+                        try:
+                            remote_path = f"{self.remote_root_path}/{content_file}"
+                            with self.sftp.open(remote_path, 'r') as f:
+                                content = f.read().decode('utf-8')
+                            # 更新本地缓存
+                            article['content'] = content
+                        except:
+                            content = "[内容下载失败]"
                 
                 self.content_text.delete(1.0, tk.END)
                 self.content_text.insert(1.0, content)
@@ -1233,9 +1244,17 @@ class CompleteWebsiteManager(ctk.CTk):
                 self.article_modified[self.current_article_id] = False
                 self.update_upload_button_status()
                 
-            except:
+            except Exception as e:
+                print(f"加载文章内容失败: {str(e)}")
                 self.content_text.delete(1.0, tk.END)
-                self.content_text.insert(1.0, "[无法读取内容文件]")
+                self.content_text.insert(1.0, f"[无法读取内容文件: {str(e)}]")
+        else:
+            # 新文章或没有contentFile
+            content = article.get('content', '')
+            self.content_text.delete(1.0, tk.END)
+            if content:
+                self.content_text.insert(1.0, content)
+            self.current_article_content = content
         
         self.current_article_id = article.get('id', 0)
         self.article_id_label.configure(text=str(self.current_article_id))
@@ -1259,7 +1278,7 @@ class CompleteWebsiteManager(ctk.CTk):
         threading.Thread(target=self._sync_thread, daemon=True).start()
     
     def _sync_thread(self):
-        """同步线程"""
+        """同步线程 - 增强版：下载所有文章内容和文件"""
         try:
             # 同步JSON文件
             json_path = f"{self.remote_root_path}/data/posts.json"
@@ -1270,8 +1289,37 @@ class CompleteWebsiteManager(ctk.CTk):
                     json_data = f.read().decode('utf-8')
                     self.server_data = json.loads(json_data)
                 
-                # 更新本地缓存
+                # 更新本地缓存，深拷贝
                 self.data = self.deep_copy_data(self.server_data)
+                
+                # 遍历所有文章，下载txt文件内容
+                for article_type in ["decisions", "weekly"]:
+                    articles = self.data.get(article_type, [])
+                    for article in articles:
+                        content_file = article.get('contentFile', '')
+                        if content_file:
+                            remote_txt_path = f"{self.remote_root_path}/{content_file}"
+                            try:
+                                # 下载文章内容
+                                with self.sftp.open(remote_txt_path, 'r') as txt_file:
+                                    content = txt_file.read().decode('utf-8')
+                                    article['content'] = content
+                                
+                                # 确保本地缓存目录存在
+                                local_file_path = os.path.join(self.local_cache_path, content_file.lstrip('/'))
+                                local_dir = os.path.dirname(local_file_path)
+                                if not os.path.exists(local_dir):
+                                    os.makedirs(local_dir, exist_ok=True)
+                                
+                                # 保存到本地缓存文件
+                                with open(local_file_path, 'w', encoding='utf-8') as local_file:
+                                    local_file.write(content)
+                                    
+                                print(f"已同步文章内容: {content_file}")
+                                
+                            except Exception as e:
+                                print(f"下载文章内容失败 {content_file}: {str(e)}")
+                                article['content'] = f"[内容下载失败: {str(e)}]"
                 
                 # 更新文章列表
                 self.after(0, self.update_article_list)
@@ -1503,40 +1551,20 @@ class CompleteWebsiteManager(ctk.CTk):
                 
                 # 确保目录存在
                 remote_dir = os.path.dirname(remote_txt_path)
-                try:
-                    self.sftp.stat(remote_dir)
-                except FileNotFoundError:
-                    parts = remote_dir.split('/')
-                    current_path = ""
-                    for part in parts:
-                        if part:
-                            current_path = f"{current_path}/{part}" if current_path else f"/{part}"
-                            try:
-                                self.sftp.stat(current_path)
-                            except FileNotFoundError:
-                                self.sftp.mkdir(current_path)
+                self.ensure_remote_directory_exists(remote_dir)
                 
                 # 上传TXT文件
                 with self.sftp.open(remote_txt_path, 'w') as f:
                     f.write(content.encode('utf-8'))
+                
+                print(f"已上传文章内容文件: {content_file}")
             
             # 上传JSON文件
             json_path = f"{self.remote_root_path}/data/posts.json"
             json_dir = os.path.dirname(json_path)
             
             # 确保data目录存在
-            try:
-                self.sftp.stat(json_dir)
-            except FileNotFoundError:
-                parts = json_dir.split('/')
-                current_path = ""
-                for part in parts:
-                    if part:
-                        current_path = f"{current_path}/{part}" if current_path else f"/{part}"
-                        try:
-                            self.sftp.stat(current_path)
-                        except FileNotFoundError:
-                            self.sftp.mkdir(current_path)
+            self.ensure_remote_directory_exists(json_dir)
             
             # 准备上传的数据（移除临时content字段）
             upload_data = {}
@@ -1560,6 +1588,18 @@ class CompleteWebsiteManager(ctk.CTk):
             
         except Exception as e:
             self.after(0, self._on_upload_error, str(e))
+    
+    def ensure_remote_directory_exists(self, remote_dir):
+        """确保远程目录存在"""
+        parts = remote_dir.split('/')
+        current_path = ""
+        for part in parts:
+            if part:
+                current_path = f"{current_path}/{part}" if current_path else f"/{part}"
+                try:
+                    self.sftp.stat(current_path)
+                except FileNotFoundError:
+                    self.sftp.mkdir(current_path)
     
     def _on_upload_success(self):
         """上传成功"""
@@ -2605,7 +2645,6 @@ class CompleteWebsiteManager(ctk.CTk):
             self.clipboard_append(path)
             self.sidebar_status.configure(text="路径已复制到剪贴板")
     
-    # 其他必要的方法（show_analytics, show_settings等）
     def show_analytics(self):
         """显示网站分析"""
         self.clear_main_container()
